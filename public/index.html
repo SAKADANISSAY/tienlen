@@ -161,7 +161,10 @@ h1{font-size:44px;line-height:1.5;color:var(--gold);text-align:center}
     </div>
     <button class="main" id="start"></button>
     <p class="note" id="waitHost">រង់ចាំម្ចាស់បន្ទប់ចាប់ផ្តើម</p>
-    <button id="leave1" style="background:none">ចាកចេញ</button>
+    <div class="row">
+      <button id="leave1" style="background:none">ចាកចេញ</button>
+      <button id="closeRoom" style="background:none;color:var(--gold)">🔒 បិទបន្ទប់</button>
+    </div>
   </section>
 
   <section id="play" class="screen" hidden style="gap:10px">
@@ -205,7 +208,7 @@ const initData = tg ? tg.initData : '';
 const km = (n) => String(n).replace(/\d/g, (d) => '០១២៣៤៥៦៧៨៩'[d]);
 const RANKS = ['3','4','5','6','7','8','9','10','J','Q','K','A','2'], SUITS = ['♠','♣','♦','♥'];
 const ERR = {
-  auth: 'សូមបើកហ្គេមនេះក្នុង Telegram', no_room: 'រកមិនឃើញបន្ទប់', full: 'បន្ទប់ពេញហើយ',
+  auth: 'សូមបើកហ្គេមនេះក្នុង Telegram', no_room: 'រកមិនឃើញបន្ទប់', closed: 'បន្ទប់នេះបានបិទហើយ', full: 'បន្ទប់ពេញហើយ',
   in_progress: 'ហ្គេមកំពុងលេង សូមរង់ចាំ', need_players: 'ត្រូវការអ្នកលេងយ៉ាងតិច ២ នាក់',
   host_only: 'សម្រាប់តែម្ចាស់បន្ទប់', not_your_turn: 'មិនទាន់ដល់វេនអ្នកទេ', invalid: 'បៀមិនត្រឹមត្រូវ',
   slow: 'យឺតៗបន្តិច', too_low: 'បៀនេះស៊ីមិនបានទេ', must_lead: 'អ្នកត្រូវចុះបៀមុន',
@@ -519,7 +522,9 @@ function connect() {
       $('msgs').replaceChildren(...m.items.map(msgEl)); $('feed').replaceChildren(); scrollChat();
     } else if (m.t === 'chat') {
       gotChat(m.item);
-    } else if (m.t === 'left') {
+    } else if (m.t === 'left' || m.t === 'closed') {
+      if (m.t === 'closed') { toast('បន្ទប់ត្រូវបានបិទ'); $('prof').hidden = true; }
+      clearTimeout(holdT); hold = false;
       S = null; want = null; openChat(false); render();
     } else if (m.t === 'err') {
       busy = false; buzz('error');
@@ -632,7 +637,7 @@ function renderLobby(over) {
   }));
 
   const n = S.players.length, ready2 = line.filter((p, i) => p.ok || (S.isHost && S.queue === i + 1)).length;
-  $('bots').hidden = !S.isHost;
+  $('bots').hidden = $('closeRoom').hidden = !S.isHost;
   $('addbot').disabled = n > 3;
   $('removebot').disabled = !S.players.some((p) => p.bot);
   $('start').hidden = !S.isHost; $('start').disabled = n + ready2 < 2;
@@ -700,10 +705,12 @@ $('removebot').onclick = () => send({ t: 'removebot' });
 $('put').onclick = () => { busy = true; buttons(); send({ t: 'play', cards: [...sel] }); };
 $('pass').onclick = () => { busy = true; buttons(); sel.clear(); send({ t: 'pass' }); };
 $('leave1').onclick = () => send({ t: 'leave' });
-$('leave2').onclick = () => {
-  const go = (ok) => ok && send({ t: 'leave' }), msg = 'ចាកចេញពីហ្គេម?';
+function ask(msg, yes) {
+  const go = (ok) => { if (ok) yes(); };
   if (initData && tg.isVersionAtLeast('6.2')) tg.showConfirm(msg, go); else go(confirm(msg));
-};
+}
+$('leave2').onclick = () => ask('ចាកចេញពីហ្គេម?', () => send({ t: 'leave' }));
+$('closeRoom').onclick = () => ask('បិទបន្ទប់នេះសម្រាប់អ្នកទាំងអស់គ្នា?', () => send({ t: 'close' }));
 $('invite').onclick = () => {
   const link = bot ? `https://t.me/${bot}?startapp=${S.code}` : `${location.origin}/?room=${S.code}`;
   const share = 'https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent('មកលេងទៀនឡេនជាមួយគ្នា! 🃏');

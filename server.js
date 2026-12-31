@@ -48,19 +48,72 @@ async function setupBot() {
   await tg('setWebhook', {
     url: PUBLIC_URL + '/telegram', secret_token: WEBHOOK_SECRET, allowed_updates: ['message'],
   });
-  await tg('setMyCommands', { commands: [{ command: 'play', description: 'បង្កើតបន្ទប់លេងបៀ' }] });
+  await tg('setMyCommands', { commands: [
+    { command: 'play', description: 'បើកបន្ទប់លេងបៀ' },
+    { command: 'close', description: 'បិទបន្ទប់' },
+  ] });
 }
+
+// One open room per chat: chat id -> { code, msg: invite message id, by: who sent /play }
+const chats = new Map();
 
 async function onUpdate(u) {
   const m = u.message;
-  if (!m || !/^\/(play|start)(@\w+)?(\s|$)/.test(m.text || '')) return;
-  const url = `https://t.me/${botUsername}?startapp=${newCode()}`;
-  await tg('sendMessage', {
-    chat_id: m.chat.id,
+  const cmd = m && /^\/(play|start|close)(?:@(\w+))?(?:\s|$)/.exec(m.text || '');
+  if (!cmd || (cmd[2] && botUsername && cmd[2].toLowerCase() !== botUsername.toLowerCase())) return;
+  const chat = m.chat.id, from = m.from ? m.from.id : 0, open = chats.get(chat);
+  const say = (text, extra) => tg('sendMessage', {
+    chat_id: chat, text, ...extra,
     ...(m.message_thread_id && m.is_topic_message ? { message_thread_id: m.message_thread_id } : {}),
-    text: '🃏 ទៀនឡេន\nបន្ទប់រួចរាល់ហើយ! ចុចប៊ូតុងខាងក្រោមដើម្បីចូលលេង។',
-    reply_markup: { inline_keyboard: [[{ text: 'ចូលលេង', url }]] },
   });
+
+  if (cmd[1] === 'close') {
+    if (!open) return say('មិនមានបន្ទប់កំពុងបើកទេ។ ផ្ញើ /play ដើម្បីបើកបន្ទប់ថ្មី។');
+    const room = rooms.get(open.code);
+    const online = room && [...room.players, ...room.watchers].some((p) => p.ws);
+    const host = room && room.host();
+    if (online && from !== open.by && !(host && host.id === 'tg' + from)) {
+      return say('មានតែម្ចាស់បន្ទប់ទេដែលអាចបិទបន្ទប់បាន។');
+    }
+    closeRoom(open.code);
+    return say('🔒 បន្ទប់បានបិទហើយ។ ផ្ញើ /play ដើម្បីបើកបន្ទប់ថ្មី។');
+  }
+
+  // /play again gives a fresh button to the same room and removes the old one.
+  const code = open ? open.code : newCode();
+  const entry = { code, by: open ? open.by : from, msg: 0 };
+  chats.set(chat, entry);
+  if (open && open.msg) tg('deleteMessage', { chat_id: chat, message_id: open.msg }).catch(() => {});
+  const sent = await say(
+    (open ? '🃏 ទៀនឡេន\nបន្ទប់នៅបើកនៅឡើយ! ចុចប៊ូតុងខាងក្រោមដើម្បីចូលលេង។'
+      : '🃏 ទៀនឡេន\nបន្ទប់រួចរាល់ហើយ! ចុចប៊ូតុងខាងក្រោមដើម្បីចូលលេង។') + '\nបិទបន្ទប់៖ /close',
+    { reply_markup: { inline_keyboard: [[{ text: 'ចូលលេង', url: `https://t.me/${botUsername}?startapp=${code}` }]] } },
+  );
+  entry.msg = sent.message_id;
+}
+
+// The room is gone: take the button off its invite message.
+function forgetInvite(code) {
+  for (const [chat, c] of chats) {
+    if (c.code !== code) continue;
+    chats.delete(chat);
+    if (c.msg) tg('editMessageText', { chat_id: chat, message_id: c.msg, text: '🃏 ទៀនឡេន\n🔒 បន្ទប់នេះបានបិទហើយ។' }).catch(() => {});
+  }
+}
+
+const closed = new Set(); // closed codes cannot be opened again from an old link
+function closeRoom(code) {
+  const room = rooms.get(code);
+  if (room) {
+    clearTimeout(room.timer);
+    rooms.delete(code);
+    for (const p of [...room.players, ...room.watchers]) {
+      if (p.ws) { p.ws.room = null; send(p.ws, { t: 'closed' }); }
+    }
+  }
+  closed.add(code);
+  if (closed.size > 5000) closed.delete(closed.values().next().value);
+  forgetInvite(code);
 }
 
 // Proves the player really is that Telegram user.
@@ -100,7 +153,7 @@ function newCode() {
   const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let c;
   do c = Array.from({ length: 6 }, () => abc[crypto.randomInt(abc.length)]).join('');
-  while (rooms.has(c));
+  while (rooms.has(c) || closed.has(c));
   return c;
 }
 
@@ -324,6 +377,7 @@ setInterval(() => {
     if (r.emptySince && Date.now() - r.emptySince > 10 * 60000) {
       clearTimeout(r.timer);
       rooms.delete(code);
+      forgetInvite(code);
     }
   }
 }, 60000).unref();
@@ -377,6 +431,7 @@ function handle(ws, m) {
   if (m.t === 'create' || m.t === 'join') {
     const code = m.t === 'create' ? newCode() : String(m.code || '').toUpperCase();
     if (!CODE_RE.test(code)) return 'no_room';
+    if (closed.has(code)) return 'closed';
     // Invite links may open a room again after the server slept.
     if (!rooms.has(code)) {
       if (m.t === 'join' && !m.invite) return 'no_room';
@@ -393,6 +448,7 @@ function handle(ws, m) {
   const isHost = !!host && host.ws === ws;
   switch (m.t) {
     case 'leave': room.leave(ws); send(ws, { t: 'left' }); return null;
+    case 'close': if (!isHost) return 'host_only'; closeRoom(room.code); return null;
     case 'start': return isHost ? room.start() : 'host_only';
     case 'addbot': return isHost ? room.addBot() : 'host_only';
     case 'allow': return isHost ? room.allow(m.key, m.ok) : 'host_only';

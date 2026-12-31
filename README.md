@@ -55,6 +55,13 @@ Add the bot to your group and send `/play`. Everyone taps the button to join the
 - The room creator is the host. If they leave, the next player becomes host.
 - Players and viewers can comment. The last 40 comments are kept while the room is open.
 
+## Opening and closing rooms
+
+- Each group has one open room. Sending `/play` again gives a new button to the same room.
+- Close it with `/close` in the group, or **បិទបន្ទប់** in the room. Only the host or the person who
+  sent `/play` can close a room while people are in it.
+- A room also closes by itself about 10 minutes after everyone leaves.
+
 ## Profiles
 
 Photo and name come from Telegram (the photo only if the person's privacy settings allow it).
