@@ -6,6 +6,7 @@ const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 const { Game, RULES } = require('./game');
 const { Kate } = require('./kate');
+const { SikuThai } = require('./sikuthai');
 const { Siku } = require('./siku');
 const { Pok } = require('./pok');
 const { Klok } = require('./klok');
@@ -14,6 +15,7 @@ const { Klok } = require('./klok');
 const GAMES = {
   tienlen: { Play: Game, max: 4 },
   kate: { Play: Kate, max: 6 },
+  sikuthai: { Play: SikuThai, max: 6 },
   siku: { Play: Siku, max: 6 },
   pok: { Play: Pok, max: 8, auto: true, pause: 8 },
   klok: { Play: Klok, max: 8, auto: true, pause: 9 },
@@ -182,7 +184,7 @@ class Room {
     this.hostId = null;
     this.kicked = new Set(); // these people need the host's permission to sit again
     this.kind = 'tienlen';
-    this.banker = 'house'; // or 'rotate': players take turns
+    this.banker = 'fixed'; // the room's host; 'rotate': players take turns; 'house': the computer
     this.bankerId = null;
     this.idle = 0;         // rounds in a row where nobody did anything
     this.touched = false;
@@ -352,7 +354,11 @@ class Room {
     const s = RULES.winnerStartsNext ? this.players.findIndex((p) => p.id === this.lastWinner) : -1;
     const random = (n) => crypto.randomInt(n);
     let banker = -1;
-    if (spec.auto && this.banker === 'rotate') {
+    if (spec.auto && this.banker === 'fixed') {
+      // The room's owner stays banker, even while someone else hosts for them.
+      banker = this.players.findIndex((p) => p.id === this.hostId);
+      if (banker < 0) banker = Math.max(0, this.players.indexOf(this.host()));
+    } else if (spec.auto && this.banker === 'rotate') {
       banker = (this.players.findIndex((p) => p.id === this.bankerId) + 1) % this.players.length;
       this.bankerId = this.players[banker].id;
     }
@@ -372,7 +378,7 @@ class Room {
   // The host picks the game and who is the banker.
   setup(kind, banker) {
     if (this.playing) return 'in_progress';
-    if (banker === 'house' || banker === 'rotate') this.banker = banker;
+    if (['fixed', 'rotate', 'house'].includes(banker)) this.banker = banker;
     if (Object.hasOwn(GAMES, kind) && kind !== this.kind) {
       this.kind = kind;
       this.lastWinner = null;
@@ -628,7 +634,7 @@ function handle(ws, m) {
     case 'back': room.back(room.person(ws)); return null;
     case 'setup': return isHost ? room.setup(m.kind, m.banker) : 'host_only';
     case 'stop': return isHost ? room.stop() : 'host_only';
-    case 'play': case 'pass': case 'card': case 'bet': case 'clear': case 'ready': case 'draw': case 'stay':
+    case 'play': case 'pass': case 'card': case 'take': case 'bet': case 'clear': case 'ready': case 'draw': case 'stay':
       return room.act(seat, m);
     case 'chat': return room.say(ws, m.text);
     default: return null;

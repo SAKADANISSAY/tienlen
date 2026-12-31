@@ -136,4 +136,29 @@ for (let i = 0; i < 12000; i++) {
   assert(s.pairs.flat().every(([a, b]) => rank(a) === rank(b)));
   if (s.finished.length) assert.equal(s.count(s.finished[0]), 0); else { empty++; assert.equal(s.deck.length, 0); }
 }
-console.log('OK: Kate, Siku, Pok Kdeng and Klah Klok (Siku hands without a winner: ' + empty + ' of 12000)');
+const { SikuThai, isPair, split } = require('./sikuthai');
+const pr = (s) => isPair(...c(s));
+assert(pr('AS 9D') && pr('2S 8D') && pr('3S 7D') && pr('4S 6D') && pr('5S 5D') && pr('10S 10D') && pr('KS KD'));
+assert(!pr('10S JD') && !pr('9S 9D') && !pr('QS KD') && !pr('AS AD') && !pr('4S 5D'));
+assert.equal(split(c('AS 9D 9H 5S 5D KS')).pairs.length, 2);
+assert.equal(split(c('AS 9D 4H 6S JD JS')).pairs.length, 3);
+let draws = 0;
+for (let i = 0; i < 12000; i++) {
+  const n = 2 + (i % 5), s = new SikuThai(n, rnd, { starter: i % 3 ? null : 0 });
+  let steps = 0;
+  while (!s.over) {
+    assert(++steps < 200);
+    const all = [...s.deck, ...s.hands.flat(), ...s.pile.map((p) => p.c), ...(s.open === null ? [] : [s.open])];
+    assert.equal(new Set(all).size, 52); assert.equal(all.length, 52);
+    const other = s.view((s.turn + 1) % n);
+    if (other.taken && other.taken.from === 'deck') assert.equal(other.taken.card, null);
+    assert.equal(other.winPairs, null);
+    if (s.step === 'take' && s.open === null) assert.equal(s.move(s.turn, { t: 'take', from: 'last' }), 'invalid');
+    assert.equal(s.move((s.turn + 1) % n, { t: 'take', from: 'deck' }), 'not_your_turn');
+    if (i % 7 === 0) s.auto(); else assert.equal(s.move(s.turn, s.bot(s.turn)), null);
+  }
+  zero(s.deltas);
+  if (s.finished.length) assert.equal(split(s.hands[s.finished[0]]).pairs.length, 3); else draws++;
+}
+console.log('OK: Siku Thai style (hands without a winner: ' + draws + ' of 12000)');
+console.log('OK: Kate, Siku Khmer, Pok Kdeng and Klah Klok (Siku Khmer hands without a winner: ' + empty + ' of 12000)');

@@ -1,6 +1,6 @@
 # ទៀនឡេន: Khmer party games for Telegram
 
-Five games in one room, opened inside Telegram: ទៀនឡេន (4 players), កាតេ (6), ស៊ីគូ (6), ប៉ក់ក្តាំង (8) and ខ្លាឃ្លោក (8).
+Six games in one room, opened inside Telegram: ទៀនឡេន (4 players), កាតេ (6), ស៊ីគូ (6), ស៊ីគូខ្មែរ (6), ប៉ក់ក្តាំង (8) and ខ្លាឃ្លោក (8).
 
 ## Try it on your PC first
 
@@ -85,7 +85,8 @@ To add one: put an SVG, PNG, JPG or WebP in `public`, copy a `[data-theme=...]` 
 ## The other games
 
 All points are free and only for fun. Everyone starts with 1000 in each room and gets 500 more after running out.
-In ប៉ក់ក្តាំង and ខ្លាឃ្លោក the host chooses the banker (computer, or players in turn), and new rounds start
+In ប៉ក់ក្តាំង and ខ្លាឃ្លោក the host chooses the banker before the game: **មេថេរ** (the
+room's host is always banker), **មេប្តូរវេន** (a new banker each round) or the computer, and new rounds start
 by themselves until the host taps **ឈប់**. After 3 rounds without anyone playing, the room goes back to the lobby.
 
 **កាតេ** (`kate.js`): 6 cards, 2 lowest, A highest. Rounds 1-4: beat the card with a higher one of the same suit, or
@@ -93,7 +94,11 @@ throw a card face down. No round won in the first four means you are out. Round 
 play face down, then all are shown. The winner's last card leads round 6, and whoever wins it wins the game.
 Losers pay 20, knocked-out players pay 40.
 
-**ស៊ីគូ** (`siku.js`): the dealer (last winner) gets 6 cards, the others 5. Pairs go down first. A card is flipped from the
+**ស៊ីគូ** (`sikuthai.js`, the Thai style, ผสมสิบ): 5 cards each. On your turn take the top card of the deck or the card the
+previous player just threw, then throw one card. A pair adds up to 10 (A+9, 2+8, 3+7, 4+6, 5+5) or is two equal 10, J, Q or K.
+First to hold three pairs wins 20 from each player. If the deck runs out, nobody wins. No jokers or wild cards.
+
+**ស៊ីគូខ្មែរ** (`siku.js`): the dealer (last winner) gets 6 cards, the others 5. Pairs go down first. A card is flipped from the
 deck, and the first person around the table with the same number must eat it, then throws one card. Cards nobody eats stay
 on the table for everyone to see, but only the newest open card can be eaten. First empty hand wins 20 from each player.
 If the deck runs out, nobody wins and the same person deals again.
