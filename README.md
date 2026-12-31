@@ -45,12 +45,27 @@ Add the bot to your group and send `/play`. Everyone taps the button to join the
 - Rooms and win counts are kept in memory, so they reset when the server sleeps or restarts.
 - On another host, set `BOT_TOKEN` and `PUBLIC_URL` (the https address). Run only one copy of the server.
 
-## Viewers and comments
+## Viewers, the waiting line and comments
 
-- When the table is full or a game is running, new people join as viewers (up to 10) and wait in line.
+- When the table is full or a game is running, new people watch and wait in line (up to 10).
 - Viewers see the table and card counts, never anyone's hand.
-- At the next game, the first in line takes a free seat, or a computer player's seat.
+- Nobody in line gets a seat until the host taps **អនុញ្ញាត** in the room or on the results screen.
+- An allowed person takes a free seat, then a computer player's seat. If four people are playing,
+  whoever finished last goes to the line. The host is never moved.
+- The room creator is the host. If they leave, the next player becomes host.
 - Players and viewers can comment. The last 40 comments are kept while the room is open.
+
+## Profiles
+
+Photo and name come from Telegram (the photo only if the person's privacy settings allow it).
+Total games and wins are saved in each player's own Telegram, so they survive server restarts.
+
+## Themes
+
+Each player picks a background in their profile. Only they see it, and it is saved for next time.
+The pictures are `public/theme-*.svg`, original drawings you can open in Illustrator or Figma.
+To add one: put an SVG, PNG, JPG or WebP in `public`, copy a `[data-theme=...]` line at the top of
+`index.html`, and add its name to `THEMES` in the same file.
 
 ## Rules in this version
 

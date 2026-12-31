@@ -7,19 +7,34 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;600;700&display=swap">
 <style>
-:root{--felt:#17443f;--deep:#0e2d2b;--line:#2f6660;--gold:#f0b94a;--ink:#1d2322;--paper:#fffdf6;--red:#c8322b;--soft:#b9d3cd}
+/* ===== THEMES =====
+   deep: page, felt: table and panels, line: borders and buttons, gold: accent, on: text on gold,
+   pat: background picture (a file in the public folder). To add one, also list it in THEMES below. */
+:root,[data-theme]{--ps:auto;--pp:0 0;--pr:repeat}
+:root,[data-theme=green]{--deep:#0e2d2b;--felt:#17443f;--line:#2f6660;--gold:#f0b94a;--on:#1d2322;--text:#fff;--soft:#b9d3cd;--pill:#0e2d2be0;--pat:none;--dim:.3}
+[data-theme=newyear]{--deep:#f3e6c4;--felt:#fff6df;--line:#e2cb93;--gold:#a8432f;--on:#fff;--text:#3b2716;--soft:#715638;--pill:#fff6dfeb;--pat:url(theme-newyear.svg);--ps:352px auto;--dim:.16}
+[data-theme=krama]{--deep:#142c5e;--felt:#24488f;--line:#4168b3;--gold:#ffd166;--on:#1b2440;--text:#fff;--soft:#c9d8f7;--pill:#142c5ee6;--pat:url(theme-krama.svg);--dim:.35}
+[data-theme=romduol]{--deep:#34192b;--felt:#5a2f49;--line:#7d4a68;--gold:#f6c944;--on:#34192b;--text:#fff;--soft:#e6cbd9;--pill:#34192be6;--pat:url(theme-romduol.svg);--ps:220px auto;--dim:.12}
+[data-theme=angkor]{--deep:#151a45;--felt:#232a63;--line:#434c96;--gold:#f7c25c;--on:#151a45;--text:#fff;--soft:#c5caf0;--pill:#151a45e6;--pat:url(theme-angkor.svg);--ps:100% auto;--pp:50% 100%;--pr:no-repeat;--dim:.3}
+[data-theme=peacock]{--deep:#083a3a;--felt:#0d5a55;--line:#1c7d74;--gold:#ffd35c;--on:#083a3a;--text:#fff;--soft:#bfe6dc;--pill:#083a3aeb;--pat:url(theme-peacock.svg);--ps:80px auto;--dim:.13}
+:root{--ink:#1d2322;--paper:#fffdf6;--red:#c8322b}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overscroll-behavior:none}
-body{background:var(--deep);color:#fff;font:16px/1.7 "Kantumruy Pro","Noto Sans Khmer","Khmer OS",sans-serif;user-select:none;-webkit-user-select:none}
+body::before,#table::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--pat) var(--pp)/var(--ps) var(--pr);pointer-events:none}
+body::before{position:fixed;opacity:var(--dim)}
+body{background:var(--deep);color:var(--text);font:16px/1.7 "Kantumruy Pro","Noto Sans Khmer","Khmer OS",sans-serif;user-select:none;-webkit-user-select:none}
 button,input{font:inherit;color:inherit}
 button{border:0;border-radius:12px;padding:9px 18px;background:var(--line);font-weight:600;cursor:pointer;min-height:46px}
-button.main{background:var(--gold);color:var(--ink)}
+button.main{background:var(--gold);color:var(--on)}
 button:disabled{opacity:.4}
-button:focus-visible,input:focus-visible,.card:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button:focus-visible,input:focus-visible,.card:focus-visible{outline:3px solid var(--text);outline-offset:2px}
 [hidden]{display:none!important}
 #app{height:100vh;height:var(--tg-viewport-stable-height,100dvh);max-width:560px;margin:auto;display:flex;flex-direction:column;padding:0 12px calc(12px + env(safe-area-inset-bottom))}
 .screen{flex:1;display:flex;flex-direction:column;gap:14px;min-height:0}
-#home,#lobby{justify-content:center;overflow:auto}
+#home,#lobby{overflow:auto}
+#home>*,#lobby>*{flex-shrink:0}
+#home>:first-child,#lobby>:first-child{margin-top:auto}
+#home>:last-child,#lobby>:last-child{margin-bottom:auto}
 h1{font-size:44px;line-height:1.5;color:var(--gold);text-align:center}
 .fan{display:flex;justify-content:center;margin-bottom:4px}
 .fan .card{margin:0 -9px;pointer-events:none}
@@ -33,15 +48,40 @@ h1{font-size:44px;line-height:1.5;color:var(--gold);text-align:center}
 .code{font-size:32px;font-weight:700;letter-spacing:6px;text-align:center;color:var(--gold);user-select:text;-webkit-user-select:text}
 .note{color:var(--soft);text-align:center;font-size:15px}
 .list{background:var(--felt);border-radius:16px;padding:4px 16px}
-.list div{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
-.list div:last-child{border:0}
-.list b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.list span{color:var(--soft);white-space:nowrap}
+.p{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);width:100%}
+.p:last-child{border:0}
+.p .who{display:flex;align-items:center;gap:10px;flex:1;min-width:0;background:none;padding:0;min-height:44px;text-align:left}
+.p b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p span{color:var(--soft);white-space:nowrap;font-size:15px}
+.p .ask{min-height:40px;padding:4px 14px;font-size:15px}
+.av{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;overflow:hidden;position:relative;font-weight:700;font-size:16px;line-height:1;color:#fff;border:2px solid var(--gold)}
+.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#meBtn{display:flex;align-items:center;gap:12px;background:var(--felt);text-align:left;padding:8px 14px}
+#meBtn small{display:block;color:var(--soft);font-weight:400;font-size:14px;line-height:1.5}
+#prof{position:fixed;inset:0;background:#000a;z-index:7;display:flex;align-items:flex-end;justify-content:center}
+#profBox{width:100%;max-width:560px;max-height:88vh;overflow:auto;background:var(--deep);border-radius:24px 24px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;align-items:center}
+#profBox .av{width:88px;height:88px;font-size:38px;border-width:3px}
+#profBox h2{font-size:22px;line-height:1.5;max-width:100%;overflow-wrap:anywhere;text-align:center}
+#stats{display:flex;gap:8px;width:100%}
+#stats div{flex:1;background:var(--felt);border-radius:14px;padding:8px 4px;text-align:center}
+#stats b{display:block;font-size:22px;line-height:1.4;color:var(--gold)}
+#stats span{font-size:14px;color:var(--soft)}
+#themes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%}
+#themes button{height:92px;padding:0 0 6px;display:flex;align-items:flex-end;justify-content:center;background:var(--pat) var(--pp)/var(--ps) var(--pr) var(--felt);border:3px solid var(--line);color:var(--text);font-size:14px;overflow:hidden}
+#themes button span{background:var(--pill);border-radius:99px;padding:0 10px}
+#themes button[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
 .row{display:flex;gap:8px}.row button{flex:1;padding-inline:8px}
 #top{display:flex;justify-content:space-between;align-items:center;padding-top:8px}
-#top button{min-height:40px;padding:4px 14px;background:none;color:var(--soft)}
+#top{gap:2px}
+#top button{min-height:40px;padding:4px 9px;background:none;color:var(--soft)}
+#top #meTop{padding:0 6px 0 0}
+#code2{white-space:nowrap}
 #seats{display:flex;gap:8px;justify-content:center}
-.seat{flex:1;max-width:170px;min-width:0;background:var(--felt);border:2px solid transparent;border-radius:14px;padding:6px 8px;text-align:center}
+.seat{flex:1;max-width:170px;min-width:0;background:var(--felt);border:2px solid transparent;border-radius:14px;padding:6px 8px;text-align:center;min-height:0;color:var(--text);font-weight:400;line-height:1.55}
+.seat .av{margin:0 auto 2px}
+#seats.watch .seat{display:flex;align-items:center;gap:8px;text-align:left}
+#seats.watch .seat .av{margin:0}
+.seat div{min-width:0}
 .seat.on{border-color:var(--gold)}
 .seat.off{opacity:.5}
 .seat b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
@@ -51,21 +91,22 @@ h1{font-size:44px;line-height:1.5;color:var(--gold);text-align:center}
 #pile{display:flex;justify-content:center;padding-left:22px}
 #pile .card{margin-left:-22px;pointer-events:none;box-shadow:-2px 0 5px #0004}
 #pile .card em{align-self:flex-start;font-size:21px}
-#pile.old{opacity:.4}
-#status{font-weight:600;text-align:center;min-height:27px}
+#pile.old{opacity:.5}
+#status:empty{visibility:hidden}
+#status{background:var(--pill);border-radius:99px;padding:1px 16px;font-weight:600;text-align:center;min-height:27px}
 #status.mine{color:var(--gold);font-size:19px}
-#bar{height:5px;background:var(--deep);border-radius:9px;overflow:hidden}
+#bar{height:5px;background:var(--felt);border-radius:9px;overflow:hidden}
 #bar i{display:block;height:100%;background:var(--gold);width:0}
 #hand{display:grid;grid-template-columns:repeat(7,1fr);gap:10px 4px;padding-top:10px;min-height:150px;align-content:end;justify-items:center}
-.card{width:46px;height:66px;min-height:0;border-radius:7px;background:var(--paper);color:var(--ink);padding:3px 5px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;font:700 20px/1.1 Georgia,"Times New Roman",serif;transition:transform .12s}
+.card{border:1px solid #0002;width:46px;height:66px;min-height:0;border-radius:7px;background:var(--paper);color:var(--ink);padding:3px 5px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;font:700 20px/1.1 Georgia,"Times New Roman",serif;transition:transform .12s}
 .card.red{color:var(--red)}
 .card em{font-style:normal;font-size:25px;line-height:1;align-self:flex-end}
 .card.up{transform:translateY(-10px);box-shadow:0 0 0 3px var(--gold)}
 #seats.watch{display:grid;grid-template-columns:1fr 1fr}
 #seats.watch .seat{max-width:none;padding:3px 8px}
-#table{position:relative}
+#table{position:relative;isolation:isolate}
 #feed{position:absolute;left:10px;right:10px;bottom:8px;display:flex;flex-direction:column;gap:4px;align-items:flex-start;pointer-events:none}
-#feed p{max-width:100%;background:#0e2d2bd9;border-radius:12px;padding:1px 12px;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#feed p{max-width:100%;background:var(--pill);border-radius:12px;padding:1px 12px;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .msg b,#feed b{color:var(--gold);margin-right:6px}
 #chat{display:flex;flex-direction:column;gap:8px;background:var(--felt)}
 #chat.sheet{position:fixed;top:0;left:0;right:0;max-width:560px;margin:auto;height:min(380px,60vh);padding:12px;border-radius:0 0 20px 20px;box-shadow:0 10px 40px #000a;z-index:7}
@@ -84,7 +125,7 @@ h1{font-size:44px;line-height:1.5;color:var(--gold);text-align:center}
 #fx{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:8}
 #fx span{position:absolute;white-space:nowrap}
 #fx .say{background:var(--paper);color:var(--ink);border-radius:99px;padding:2px 14px;font-weight:700;font-size:15px}
-#fx .boom{font-size:40px;font-weight:700;color:var(--gold);text-shadow:0 3px 14px #000}
+#fx .boom{font-size:40px;font-weight:700;color:#ffd05e;text-shadow:0 3px 14px #000}
 #toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:var(--paper);color:var(--ink);border-radius:12px;padding:8px 18px;font-weight:600;z-index:9;width:max-content;max-width:90vw;text-align:center}
 @media(prefers-reduced-motion:reduce){.card{transition:none}}
 </style>
@@ -99,6 +140,7 @@ h1{font-size:44px;line-height:1.5;color:var(--gold);text-align:center}
       <input id="codeIn" maxlength="6" autocomplete="off" placeholder="លេខកូដបន្ទប់" aria-label="លេខកូដបន្ទប់">
       <button>ចូលបន្ទប់</button>
     </form>
+    <button id="meBtn"></button>
     <p class="note" id="conn">កំពុងភ្ជាប់…</p>
   </section>
 
@@ -107,9 +149,11 @@ h1{font-size:44px;line-height:1.5;color:var(--gold);text-align:center}
     <div class="code" id="code"></div>
     <div class="list" id="list"></div>
     <p class="note" id="viewers"></p>
+    <div class="list" id="line"></div>
     <div class="row">
       <button id="invite">អញ្ជើញមិត្តភក្តិ</button>
-      <button class="chatBtn">💬 មតិ</button>
+      <button class="chatBtn" style="flex:none;padding:9px 16px" aria-label="មតិ">💬</button>
+      <button id="themeBtn" style="flex:none;padding:9px 16px" aria-label="ប្តូរផ្ទៃខាងក្រោយ">🎨</button>
     </div>
     <div class="row" id="bots">
       <button id="addbot">បន្ថែមកុំព្យូទ័រ</button>
@@ -121,7 +165,7 @@ h1{font-size:44px;line-height:1.5;color:var(--gold);text-align:center}
   </section>
 
   <section id="play" class="screen" hidden style="gap:10px">
-    <div id="top"><span class="note" id="code2"></span><button class="chatBtn" id="chatBtn2" style="margin-left:auto" aria-label="មតិ">💬</button><button id="mute"></button><button id="leave2">ចាកចេញ</button></div>
+    <div id="top"><button id="meTop" aria-label="គណនីខ្ញុំ"></button><span class="note" id="code2"></span><button class="chatBtn" id="chatBtn2" style="margin-left:auto" aria-label="មតិ">💬</button><button id="mute"></button><button id="leave2">ចាកចេញ</button></div>
     <div id="seats"></div>
     <div id="table"><div id="pile"></div><div id="status" aria-live="polite"></div><div id="feed"></div></div>
     <div id="bar"><i></i></div>
@@ -131,6 +175,16 @@ h1{font-size:44px;line-height:1.5;color:var(--gold);text-align:center}
       <button class="main" id="put">ចុះបៀ</button>
     </div>
   </section>
+</div>
+<div id="prof" hidden>
+  <div id="profBox" role="dialog" aria-modal="true">
+    <div id="profAv"></div>
+    <h2 id="profName"></h2>
+    <div id="stats"></div>
+    <p class="note" id="themeTitle">ផ្ទៃខាងក្រោយដែលអ្នកចូលចិត្ត</p>
+    <div id="themes"></div>
+    <button id="profClose" style="width:100%">បិទ</button>
+  </div>
 </div>
 <div id="chat" class="sheet" hidden>
   <div id="chatTop"><span>មតិ</span><button id="chatClose" aria-label="បិទ">✕</button></div>
@@ -165,7 +219,6 @@ if (invite) want = invite;
 
 if (tg) {
   tg.ready(); tg.expand();
-  try { tg.setHeaderColor('#0e2d2b'); tg.setBackgroundColor('#0e2d2b'); } catch {}
   try { tg.disableVerticalSwipes(); } catch {}
 }
 const buzz = (k) => { try { tg.HapticFeedback.notificationOccurred(k); } catch {} };
@@ -178,6 +231,88 @@ function card(c, tag) {
   el.append(r, e);
   return el;
 }
+// ---------- My saved things: theme and results ----------
+const THEMES = [
+  ['newyear', 'ចូលឆ្នាំខ្មែរ'], ['krama', 'ក្រមា'], ['romduol', 'រំដួល'],
+  ['angkor', 'អង្គរ'], ['peacock', 'ក្ងោក'], ['green', 'បៃតង'],
+];
+const cloud = initData && tg.isVersionAtLeast('6.9') ? tg.CloudStorage : null;
+function save(k, v) {
+  try { localStorage.setItem(k, v); } catch {}
+  try { if (cloud) cloud.setItem(k, v); } catch {}
+}
+function load(k, use) {
+  try { const v = localStorage.getItem(k); if (v) use(v); } catch {}
+  try { if (cloud) cloud.getItem(k, (e, v) => { if (!e && v) use(v); }); } catch {}
+}
+function setTheme(id) {
+  if (!THEMES.some((t) => t[0] === id)) return;
+  document.documentElement.dataset.theme = id;
+  document.querySelectorAll('#themes button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.theme === id));
+  const c = getComputedStyle(document.documentElement).getPropertyValue('--deep').trim();
+  try { tg.setHeaderColor(c); tg.setBackgroundColor(c); } catch {}
+}
+$('themes').append(...THEMES.map(([id, name]) => {
+  const b = document.createElement('button'), s = document.createElement('span');
+  b.dataset.theme = id; s.textContent = name; b.append(s);
+  b.onclick = () => { setTheme(id); save('theme', id); sound('tap'); };
+  return b;
+}));
+setTheme('green');
+load('theme', setTheme);
+
+let stats = { games: 0, wins: 0 };
+const sendStats = () => { if (ready && ws.readyState === 1) ws.send(JSON.stringify({ t: 'stats', stats })); };
+load('stats', (v) => {
+  try { const s = JSON.parse(v); if (s.games > stats.games) { stats = { games: +s.games, wins: +s.wins }; sendStats(); } } catch {}
+});
+
+// ---------- Profiles ----------
+const tgUser = (initData && tg.initDataUnsafe.user) || {};
+const myself = () => (S && (S.players[S.me] || S.watchers[S.queue - 1])) ||
+  { key: 'me', name: tgUser.first_name || q.get('name') || 'អ្នកលេង', photo: tgUser.photo_url || '' };
+const avCache = new Map(); // reuse pictures so they do not flicker
+function avatar(p, place) {
+  const id = place + p.key + (p.photo || '') + p.name + !!p.bot;
+  if (avCache.has(id)) return avCache.get(id);
+  const el = document.createElement('div');
+  el.className = 'av';
+  el.textContent = p.bot ? '🤖' : ([...p.name][0] || '?').toUpperCase();
+  let h = 0; for (const c of p.name) h = (h * 31 + c.codePointAt(0)) % 360;
+  el.style.background = p.bot ? '#48605d' : `hsl(${h} 45% 38%)`;
+  if (p.photo) {
+    const i = new Image();
+    i.alt = ''; i.referrerPolicy = 'no-referrer'; i.onerror = () => i.remove(); i.src = p.photo;
+    el.append(i);
+  }
+  avCache.set(id, el);
+  return el;
+}
+function openProfile(p) {
+  if (p.bot) return;
+  const mine = p === myself() || p.key === myself().key, s = (mine ? stats : p.stats) || { games: 0, wins: 0 };
+  $('profAv').replaceChildren(avatar(p, 'big'));
+  $('profName').textContent = p.name;
+  $('stats').replaceChildren(...[
+    [km(s.games), 'ហ្គេម'], [km(s.wins), 'ឈ្នះ'], [km(s.games ? Math.round(s.wins / s.games * 100) : 0) + '%', 'អត្រាឈ្នះ'],
+  ].map(([n, t]) => {
+    const d = document.createElement('div'), b = document.createElement('b'), l = document.createElement('span');
+    b.textContent = n; l.textContent = t; d.append(b, l);
+    return d;
+  }));
+  $('themes').hidden = $('themeTitle').hidden = !mine;
+  $('prof').hidden = false;
+}
+$('profClose').onclick = () => { $('prof').hidden = true; };
+$('prof').onclick = (e) => { if (e.target === $('prof')) $('prof').hidden = true; };
+$('meBtn').onclick = $('meTop').onclick = $('themeBtn').onclick = () => openProfile(myself());
+{
+  const d = document.createElement('div'), s = document.createElement('small');
+  s.textContent = 'គណនី និងផ្ទៃខាងក្រោយ 🎨';
+  d.append(myself().name, s);
+  $('meBtn').append(avatar(myself(), 'home'), d);
+}
+
 [0, 21, 42, 51].forEach((c) => $('fan').append(card(c)));
 
 // ---------- Sound (made in code, no audio files) ----------
@@ -358,6 +493,7 @@ function connect() {
     const m = JSON.parse(e.data);
     if (m.t === 'me') {
       ready = true; retry = 0; bot = m.bot; $('conn').textContent = '';
+      sendStats();
       if (want) send({ t: 'join', code: want, invite: true });
     } else if (m.t === 'state') {
       const old = S, was = handBoxes(), mine = S && S.phase === 'playing' && S.turn === S.me;
@@ -369,6 +505,16 @@ function connect() {
       if (m.phase === 'playing' && m.turn === m.me && !mine) buzz('warning');
       render();
       effects(old, was);
+      if (old && old.phase === 'playing' && m.phase === 'over' && m.me >= 0) {
+        stats.games++;
+        if (m.players[m.me].place === 1) stats.wins++;
+        save('stats', JSON.stringify(stats)); sendStats();
+      }
+      if (old && old.me >= 0 && m.me < 0) toast('អ្នកចេញទៅជួររង់ចាំវិញ');
+      else if (old && old.me < 0 && m.me >= 0) toast('អ្នកបានចូលតុហើយ!');
+      if (old && m.isHost && m.watchers.length > old.watchers.length && m.phase === old.phase) {
+        toast(m.watchers[m.watchers.length - 1].name + ' កំពុងរង់ចាំអ្នកអនុញ្ញាត'); sound('msg');
+      }
     } else if (m.t === 'chats') {
       $('msgs').replaceChildren(...m.items.map(msgEl)); $('feed').replaceChildren(); scrollChat();
     } else if (m.t === 'chat') {
@@ -448,31 +594,50 @@ function render() {
   $('play').hidden = ph !== 'playing';
   placeChat(ph === 'playing' && S.me < 0);
   if (!S) return;
+  $('meTop').replaceChildren(avatar(myself(), 'top'));
   if (ph === 'playing') renderPlay(); else { sel.clear(); renderLobby(ph === 'over'); }
 }
 
+// One line in the lobby: picture and name (tap for profile), a note, and maybe a button.
+function personRow(p, note, extra) {
+  const d = document.createElement('div'), w = document.createElement('button'), b = document.createElement('b'), s = document.createElement('span');
+  d.className = 'p'; w.className = 'who';
+  b.textContent = p.name; s.textContent = note;
+  w.append(avatar(p, 'row'), b); w.onclick = () => openProfile(p);
+  d.append(w, s);
+  if (extra) d.append(extra);
+  return d;
+}
 function renderLobby(over) {
   $('lobbyTitle').textContent = over ? 'លទ្ធផល' : 'លេខកូដបន្ទប់';
   $('code').textContent = over ? '🏆 ' + S.players.find((p) => p.place === 1).name : S.code;
   $('code').style.letterSpacing = over ? '0' : '';
   const ps = over ? [...S.players].sort((a, b) => a.place - b.place) : S.players;
-  $('list').replaceChildren(...ps.map((p) => {
-    const d = document.createElement('div'), b = document.createElement('b'), s = document.createElement('span');
-    b.textContent = (over ? 'ទី ' + km(p.place) + '  ' : '') + p.name;
-    s.textContent = (p.host && !over ? 'ម្ចាស់បន្ទប់ · ' : '') + (p.online ? '' : 'ដាច់ · ') + 'ឈ្នះ ' + km(p.wins);
-    d.append(b, s);
-    return d;
+  $('list').replaceChildren(...ps.map((p) => personRow(p,
+    (over ? 'ទី ' + km(p.place) + ' · ' : p.host ? 'ម្ចាស់បន្ទប់ · ' : '') + (p.online ? '' : 'ដាច់ · ') + 'ឈ្នះ ' + km(p.wins))));
+
+  const line = S.watchers;
+  $('line').hidden = $('viewers').hidden = !line.length;
+  $('viewers').textContent = !S.queue ? '👀 ជួររង់ចាំ' + (S.isHost ? ' · ចុចអនុញ្ញាតឱ្យចូលលេង' : '')
+    : S.allowed ? '✓ ម្ចាស់បន្ទប់អនុញ្ញាតហើយ រង់ចាំហ្គេមបន្ទាប់' : '👀 រង់ចាំម្ចាស់បន្ទប់អនុញ្ញាត';
+  $('line').replaceChildren(...line.map((p, i) => {
+    let btn = null;
+    if (S.isHost && S.queue !== i + 1) {
+      btn = document.createElement('button');
+      btn.className = 'ask' + (p.ok ? '' : ' main');
+      btn.textContent = p.ok ? 'បោះបង់' : 'អនុញ្ញាត';
+      btn.onclick = () => send({ t: 'allow', key: p.key, ok: !p.ok });
+    }
+    return personRow(p, !p.online ? 'ដាច់' : p.ok ? '✓' : 'ទី ' + km(i + 1), btn);
   }));
-  const n = S.players.length;
-  const w = S.watchers;
-  $('viewers').hidden = !w.length;
-  $('viewers').textContent = S.queue ? '👀 អ្នកនៅជួររង់ចាំទី ' + km(S.queue) : '👀 អ្នករង់ចាំ៖ ' + w.join(', ');
+
+  const n = S.players.length, ready2 = line.filter((p, i) => p.ok || (S.isHost && S.queue === i + 1)).length;
   $('bots').hidden = !S.isHost;
   $('addbot').disabled = n > 3;
   $('removebot').disabled = !S.players.some((p) => p.bot);
-  $('start').hidden = !S.isHost; $('start').disabled = n + w.length < 2;
+  $('start').hidden = !S.isHost; $('start').disabled = n + ready2 < 2;
   $('start').textContent = over ? 'លេងម្តងទៀត' : 'ចាប់ផ្តើមលេង';
-  $('waitHost').hidden = S.isHost;
+  $('waitHost').hidden = S.isHost || !!S.queue;
 }
 
 function renderPlay() {
@@ -483,12 +648,13 @@ function renderPlay() {
   const seats = [];
   for (let i = 1; i < n + (watch ? 1 : 0); i++) {
     const k = (S.me + i) % n, p = S.players[k];
-    const d = document.createElement('div'), b = document.createElement('b'), s = document.createElement('span');
+    const d = document.createElement('button'), t = document.createElement('div'), b = document.createElement('b'), s = document.createElement('span');
+    d.onclick = () => openProfile(p);
     d.className = 'seat' + (S.turn === k ? ' on' : '') + (p.passed || !p.online ? ' off' : '') + (p.place ? ' done' : '');
     d.dataset.seat = k;
     b.textContent = p.name;
     s.textContent = p.place ? 'ទី ' + km(p.place) : !p.online ? 'ដាច់' : p.passed ? 'រំលង · ' + km(p.count) : 'បៀ ' + km(p.count);
-    d.append(b, s); seats.push(d);
+    t.append(b, s); d.append(avatar(p, 'seat'), t); seats.push(d);
   }
   $('seats').replaceChildren(...seats);
   $('pile').className = S.free ? 'old' : '';
@@ -502,7 +668,7 @@ function renderPlay() {
   $('status').textContent = my.place ? 'អ្នកបានទី ' + km(my.place) + ' 🎉'
     : mine ? (S.free ? 'វេនអ្នក ចុះបៀមុន' : 'វេនអ្នក') : S.turn === null ? '' : 'វេន ' + S.players[S.turn].name;
 
-  if (watch) $('status').textContent += (S.turn === null ? '' : ' · ') + 'អ្នកនៅជួរទី ' + km(S.queue);
+  if (watch) $('status').textContent += (S.turn === null ? '' : ' · ') + (S.allowed ? '✓ លេងហ្គេមបន្ទាប់' : 'ជួរទី ' + km(S.queue));
 
   sel = new Set([...sel].filter((c) => S.hand.includes(c)));
   $('hand').replaceChildren(...S.hand.map((c) => {

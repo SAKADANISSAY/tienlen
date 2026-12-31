@@ -15,7 +15,17 @@ if (!BOT_TOKEN && !DEV) {
   process.exit(1);
 }
 
-const INDEX = fs.readFileSync(path.join(__dirname, 'public', 'index.html'));
+// Everything in the public folder is served, so you can add your own pictures there.
+const TYPES = {
+  '.html': 'text/html; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png',
+  '.jpg': 'image/jpeg', '.webp': 'image/webp',
+};
+const FILES = new Map();
+for (const name of fs.readdirSync(path.join(__dirname, 'public'))) {
+  const type = TYPES[path.extname(name).toLowerCase()];
+  if (type) FILES.set('/' + name, { type, data: fs.readFileSync(path.join(__dirname, 'public', name)) });
+}
+FILES.set('/', FILES.get('/index.html'));
 const WEBHOOK_SECRET = crypto.createHash('sha256').update('hook:' + BOT_TOKEN).digest('hex');
 let botUsername = '';
 
@@ -66,11 +76,22 @@ function verifyInitData(initData) {
   if (Date.now() / 1000 - Number(p.get('auth_date')) > 86400) return null;
   try {
     const u = JSON.parse(p.get('user'));
-    return { id: 'tg' + u.id, name: cleanName(u.first_name) };
+    const photo = /^https:\/\//.test(u.photo_url || '') && u.photo_url.length < 400 ? u.photo_url : '';
+    return { id: 'tg' + u.id, name: cleanName(u.first_name), photo };
   } catch { return null; }
 }
 const MAX_WATCHERS = 10;
 const cleanName = (s) => [...String(s || '').trim()].slice(0, 20).join('') || '?';
+// Lifetime results are stored on the player's side (Telegram CloudStorage) and shown to the room.
+function cleanStats(s) {
+  const n = (x) => Math.min(1e6, Math.max(0, Math.floor(Number(x)) || 0));
+  const games = n(s && s.games);
+  return { games, wins: Math.min(games, n(s && s.wins)) };
+}
+const newPerson = (o) => ({
+  key: crypto.randomBytes(6).toString('hex'), // public id, so Telegram ids are never sent to others
+  photo: '', stats: null, ws: null, bot: false, gone: false, ok: false, wins: 0, ...o,
+});
 
 // ---------- Rooms (kept in memory) ----------
 const rooms = new Map();
@@ -86,8 +107,9 @@ function newCode() {
 class Room {
   constructor(code) {
     this.code = code;
-    this.players = []; // { id, name, ws, bot, gone, wins }
-    this.watchers = []; // { id, name, ws } in waiting order
+    this.players = [];  // people and computer players at the table, see newPerson()
+    this.watchers = []; // people waiting in line; ok = the host lets them play
+    this.hostId = null;
     this.chat = [];
     this.game = null;
     this.lastWinner = null;
@@ -96,38 +118,58 @@ class Room {
     this.emptySince = Date.now();
   }
   get playing() { return !!this.game && !this.game.over; }
+  // The room creator. If they are offline, someone else hosts until they return.
   host() {
-    return this.players.find((p) => !p.bot && p.ws) || this.watchers[0] || this.players.find((p) => !p.bot);
+    const on = (p) => p.ws && !p.bot;
+    return this.players.find((p) => on(p) && p.id === this.hostId) || this.players.find(on) ||
+      this.watchers.find(on) || this.players.find((p) => !p.bot);
   }
   person(ws) { return this.players.find((p) => p.ws === ws) || this.watchers.find((p) => p.ws === ws); }
 
-  // Between games: waiting viewers take free seats first, then computer players' seats.
+  // First person in line who is online and allowed to play.
+  nextInLine() {
+    const host = this.host();
+    return this.watchers.find((w) => w.ws && (w.ok || w === host));
+  }
+  seat(i, w) {
+    this.watchers = this.watchers.filter((x) => x !== w);
+    w.ok = false;
+    this.players[i] = w;
+    this.game = null;
+  }
+  // Between games: allowed people take free seats first, then computer players' seats.
   fillSeats() {
-    if (this.playing) return;
-    while (this.watchers.length) {
+    let w;
+    while (!this.playing && (w = this.nextInLine())) {
       let i = this.players.length;
       if (i >= 4) i = this.players.map((p) => p.bot).lastIndexOf(true);
       if (i < 0) return;
-      const { id, name, ws } = this.watchers.shift();
-      this.players[i] = { id, name, ws, bot: false, gone: false, wins: 0 };
-      this.game = null;
+      this.seat(i, w);
     }
   }
 
+  allow(key, ok) {
+    const w = this.watchers.find((x) => x.key === key);
+    if (!w) return null;
+    w.ok = !!ok;
+    if (!this.game) this.fillSeats(); // during a game or its results, wait for the next one
+    this.sync();
+    return null;
+  }
+
   join(user, ws) {
-    let p = this.players.find((x) => x.id === user.id);
+    let p = [...this.players, ...this.watchers].find((x) => x.id === user.id);
     if (p) {
       if (p.ws && p.ws !== ws) p.ws.close(4001, 'replaced');
-      p.ws = ws;
       p.bot = p.gone = false; // back after leaving mid-game
-    } else if ((p = this.watchers.find((x) => x.id === user.id))) {
-      if (p.ws !== ws) p.ws.close(4001, 'replaced');
-      p.ws = ws;
     } else {
-      if (this.watchers.length >= MAX_WATCHERS) return 'full';
-      this.watchers.push({ id: user.id, name: user.name, ws });
-      if (!this.game) this.fillSeats(); // while results are showing, wait for the next game
+      p = newPerson({ id: user.id });
+      if (!this.game && this.players.length < 4) this.players.push(p);
+      else if (this.watchers.length < MAX_WATCHERS) this.watchers.push(p);
+      else return 'full';
+      if (!this.hostId) this.hostId = p.id;
     }
+    Object.assign(p, { ws, name: user.name, photo: user.photo || '', stats: user.stats || p.stats });
     ws.room = this;
     send(ws, { t: 'chats', items: this.chat });
     this.sync();
@@ -135,24 +177,23 @@ class Room {
   }
 
   leave(ws) {
-    const p = this.players.find((x) => x.ws === ws);
+    const p = this.person(ws);
     ws.room = null;
-    if (!p) {
-      this.watchers = this.watchers.filter((x) => x.ws !== ws);
-      this.sync();
-      return;
-    }
+    if (!p) return;
     p.ws = null;
-    if (this.playing) p.bot = p.gone = true; // the computer finishes this hand
-    else { this.players = this.players.filter((x) => x !== p); this.game = null; this.fillSeats(); }
-    if (this.playing) this.schedule();
+    if (this.watchers.includes(p)) this.watchers = this.watchers.filter((x) => x !== p);
+    else if (this.playing) { p.bot = p.gone = true; this.schedule(); } // the computer finishes this hand
+    else { this.players = this.players.filter((x) => x !== p); this.game = null; }
+    if (p.id === this.hostId) this.hostId = (this.host() || {}).id || null;
+    this.fillSeats();
     this.sync();
   }
 
   dropped(ws) {
-    const p = this.players.find((x) => x.ws === ws);
-    if (!p) { this.leave(ws); return; }
-    p.ws = null; // the seat is kept so they can reconnect
+    const p = this.person(ws);
+    if (!p) return;
+    p.ws = null; // their place is kept so they can reconnect
+    p.offSince = Date.now();
     if (this.playing) this.schedule();
     this.sync();
   }
@@ -161,10 +202,8 @@ class Room {
     if (this.playing) return 'in_progress';
     if (this.players.length >= 4) return 'full';
     this.game = null;
-    this.fillSeats();
-    if (this.players.length >= 4) { this.sync(); return null; }
     const n = this.players.filter((p) => p.bot).length + 1;
-    this.players.push({ id: 'bot' + crypto.randomUUID(), name: '🤖 ' + n, ws: null, bot: true, wins: 0 });
+    this.players.push(newPerson({ id: 'bot' + crypto.randomUUID(), name: 'Bot ' + n, bot: true }));
     this.sync();
     return null;
   }
@@ -178,12 +217,22 @@ class Room {
 
   start() {
     if (this.playing) return 'in_progress';
-    // People who left or disconnected lose their seat, and waiting viewers come in.
+    const worstFirst = this.game ? this.game.finished.map((i) => this.players[i]).reverse() : [];
+    // People who left or disconnected lose their seat, and allowed people come in.
     this.players = this.players.filter((p) => !p.gone && (p.bot || p.ws));
     this.fillSeats();
+    // Still full: whoever finished last (never the host) swaps with the next allowed person.
+    let w;
+    while ((w = this.nextInLine())) {
+      const out = worstFirst.find((p) => this.players.includes(p) && !p.bot && p !== this.host());
+      if (!out) break;
+      this.seat(this.players.indexOf(out), w);
+      out.ok = false;
+      this.watchers.push(out);
+    }
     if (this.players.length < 2) { this.game = null; this.sync(); return 'need_players'; }
-    const w = RULES.winnerStartsNext ? this.players.findIndex((p) => p.id === this.lastWinner) : -1;
-    this.game = new Game(this.players.length, (n) => crypto.randomInt(n), w < 0 ? null : w);
+    const s = RULES.winnerStartsNext ? this.players.findIndex((p) => p.id === this.lastWinner) : -1;
+    this.game = new Game(this.players.length, (n) => crypto.randomInt(n), s < 0 ? null : s);
     this.schedule();
     this.sync();
     return null;
@@ -225,7 +274,7 @@ class Room {
     if (!p || !text) return null;
     if (Date.now() - (ws.lastSaid || 0) < 700) return 'slow';
     ws.lastSaid = Date.now();
-    const item = { from: p.name, text, watcher: this.watchers.includes(p) };
+    const item = { from: p.name, key: p.key, photo: p.photo, text, watcher: this.watchers.includes(p) };
     this.chat.push(item);
     if (this.chat.length > 40) this.chat.shift();
     for (const x of [...this.players, ...this.watchers]) if (x.ws) send(x.ws, { t: 'chat', item });
@@ -240,9 +289,12 @@ class Room {
       t: 'state', code: this.code, phase: !g ? 'lobby' : g.over ? 'over' : 'playing',
       me, isHost: host === p, // me is -1 for viewers
       queue: this.watchers.indexOf(p) + 1,
-      watchers: this.watchers.map((x) => x.name),
+      allowed: !!p.ok,
+      watchers: this.watchers.map((x) => ({
+        key: x.key, name: x.name, photo: x.photo, stats: x.stats, online: !!x.ws, ok: x.ok, wins: x.wins,
+      })),
       players: this.players.map((x, i) => ({
-        name: x.name, bot: x.bot, online: x.bot || !!x.ws, wins: x.wins, host: x === host,
+        key: x.key, name: x.name, photo: x.photo, stats: x.stats, bot: x.bot, online: x.bot || !!x.ws, wins: x.wins, host: x === host,
         count: g ? g.hands[i].length : 0,
         passed: g ? g.passed.has(i) : false,
         place: g ? g.finished.indexOf(i) + 1 : 0,
@@ -267,6 +319,8 @@ class Room {
 
 setInterval(() => {
   for (const [code, r] of rooms) {
+    const stale = (w) => !w.ws && Date.now() - w.offSince > 3 * 60000;
+    if (r.watchers.some(stale)) { r.watchers = r.watchers.filter((w) => !stale(w)); r.sync(); }
     if (r.emptySince && Date.now() - r.emptySince > 10 * 60000) {
       clearTimeout(r.timer);
       rooms.delete(code);
@@ -290,8 +344,10 @@ const server = http.createServer((req, res) => {
     });
   } else if (url === '/health') {
     res.writeHead(200).end('ok');
-  } else if (req.method === 'GET' && url === '/') {
-    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' }).end(INDEX);
+  } else if (req.method === 'GET' && FILES.has(url)) {
+    const { type, data } = FILES.get(url);
+    const cache = type.startsWith('image/') ? 'public, max-age=3600' : 'no-cache';
+    res.writeHead(200, { 'content-type': type, 'cache-control': cache }).end(data);
   } else {
     res.writeHead(404).end();
   }
@@ -312,6 +368,12 @@ function handle(ws, m) {
     return null;
   }
   if (!ws.user) return 'auth';
+  if (m.t === 'stats') {
+    ws.user.stats = cleanStats(m.stats);
+    const p = ws.room && ws.room.person(ws);
+    if (p) { p.stats = ws.user.stats; ws.room.sync(); }
+    return null;
+  }
   if (m.t === 'create' || m.t === 'join') {
     const code = m.t === 'create' ? newCode() : String(m.code || '').toUpperCase();
     if (!CODE_RE.test(code)) return 'no_room';
@@ -333,6 +395,7 @@ function handle(ws, m) {
     case 'leave': room.leave(ws); send(ws, { t: 'left' }); return null;
     case 'start': return isHost ? room.start() : 'host_only';
     case 'addbot': return isHost ? room.addBot() : 'host_only';
+    case 'allow': return isHost ? room.allow(m.key, m.ok) : 'host_only';
     case 'removebot': return isHost ? room.removeBot() : 'host_only';
     case 'play': return Array.isArray(m.cards) ? room.act(seat, m.cards) : 'invalid';
     case 'pass': return room.act(seat, null);
