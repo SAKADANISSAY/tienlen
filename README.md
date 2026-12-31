@@ -1,0 +1,61 @@
+# ទៀនឡេន: Tien Len for Telegram
+
+An online card game for 2-4 friends, opened inside Telegram.
+
+## Try it on your PC first
+
+1. Install Node.js 20 or newer from nodejs.org.
+2. Open PowerShell in this folder and run:
+
+   ```powershell
+   npm install
+   $env:DEV="1"; npm start
+   ```
+
+3. Open `http://localhost:3000/?name=Sakada`, create a room and add computer players.
+
+`DEV=1` skips the Telegram login, so never set it on the online server.
+
+## Put it online
+
+### 1. Create the bot
+In Telegram, open @BotFather, send `/newbot` and follow the steps. It gives you a **token**.
+Keep it secret: anyone who has it controls your bot.
+
+### 2. Upload the code
+Create a GitHub repository and upload everything in this folder except `node_modules`.
+Keep `index.html` inside the `public` folder.
+
+### 3. Start the server
+On render.com, sign in with GitHub, choose **New > Blueprint** and pick the repository.
+When it asks for `BOT_TOKEN`, paste your token. When it finishes you get an address like
+`https://tienlen-xxxx.onrender.com`.
+
+### 4. Connect Telegram to the server
+In @BotFather: `/mybots` > your bot > **Bot Settings** > **Configure Mini App** >
+**Enable Mini App**, then send the address from step 3.
+
+### 5. Play
+Add the bot to your group and send `/play`. Everyone taps the button to join the same room.
+
+## Good to know
+
+- The free server sleeps after 15 minutes without use and takes about a minute to wake up.
+  If `/play` gets no answer at once, wait a minute.
+- Rooms and win counts are kept in memory, so they reset when the server sleeps or restarts.
+- On another host, set `BOT_TOKEN` and `PUBLIC_URL` (the https address). Run only one copy of the server.
+
+## Rules in this version
+
+- 3 is lowest and 2 is highest. Suits: spade < club < diamond < heart.
+- Singles, pairs, triples, four of a kind, straights of 3+, and 3+ consecutive pairs. Any suits.
+- 2s cannot be in a straight.
+- Only four of a kind chops a single 2. Nothing chops a pair of 2s except a higher pair.
+- If you pass, you are out until the round ends.
+- Play continues to decide 1st to 4th place.
+- First game: the lowest card starts and must be played. After that the winner starts.
+- 30 seconds per turn. When time runs out you pass, or your lowest card is played if you lead.
+- No instant wins, penalties or money.
+
+Change the main options in `RULES` at the top of `game.js`, then run `npm test`.
+All Khmer text is in `public/index.html`, plus the bot messages in `server.js`.
