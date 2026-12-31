@@ -5,6 +5,19 @@ const path = require('path');
 const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 const { Game, RULES } = require('./game');
+const { Kate } = require('./kate');
+const { Pok } = require('./pok');
+const { Klok } = require('./klok');
+
+// auto: rounds follow each other after `pause` seconds until the host stops.
+const GAMES = {
+  tienlen: { Play: Game, max: 4 },
+  kate: { Play: Kate, max: 6 },
+  pok: { Play: Pok, max: 8, auto: true, pause: 8 },
+  klok: { Play: Klok, max: 8, auto: true, pause: 9 },
+};
+const START_POINTS = 1000; // free points, worth nothing outside the game
+const REFILL_POINTS = 500; // given to anyone who runs out
 
 const PORT = process.env.PORT || 3000;
 const BOT_TOKEN = process.env.BOT_TOKEN || '';
@@ -143,7 +156,8 @@ function cleanStats(s) {
 }
 const newPerson = (o) => ({
   key: crypto.randomBytes(6).toString('hex'), // public id, so Telegram ids are never sent to others
-  photo: '', stats: null, ws: null, bot: false, gone: false, ok: false, wins: 0, ...o,
+  photo: '', stats: null, ws: null, bot: false, gone: false, ok: false, wins: 0,
+  points: START_POINTS, delta: 0, ...o,
 });
 
 // ---------- Rooms (kept in memory) ----------
@@ -163,6 +177,13 @@ class Room {
     this.players = [];  // people and computer players at the table, see newPerson()
     this.watchers = []; // people waiting in line; ok = the host lets them play
     this.hostId = null;
+    this.kind = 'tienlen';
+    this.banker = 'house'; // or 'rotate': players take turns
+    this.bankerId = null;
+    this.idle = 0;         // rounds in a row where nobody did anything
+    this.touched = false;
+    this.stopping = false;
+    this.stageKey = null;
     this.chat = [];
     this.game = null;
     this.lastWinner = null;
@@ -170,6 +191,7 @@ class Room {
     this.deadline = 0;
     this.emptySince = Date.now();
   }
+  get max() { return GAMES[this.kind].max; }
   get playing() { return !!this.game && !this.game.over; }
   // The room creator. If they are offline, someone else hosts until they return.
   host() {
@@ -195,7 +217,7 @@ class Room {
     let w;
     while (!this.playing && (w = this.nextInLine())) {
       let i = this.players.length;
-      if (i >= 4) i = this.players.map((p) => p.bot).lastIndexOf(true);
+      if (i >= this.max) i = this.players.map((p) => p.bot).lastIndexOf(true);
       if (i < 0) return;
       this.seat(i, w);
     }
@@ -217,7 +239,7 @@ class Room {
       p.bot = p.gone = false; // back after leaving mid-game
     } else {
       p = newPerson({ id: user.id });
-      if (!this.game && this.players.length < 4) this.players.push(p);
+      if (!this.game && this.players.length < this.max) this.players.push(p);
       else if (this.watchers.length < MAX_WATCHERS) this.watchers.push(p);
       else return 'full';
       if (!this.hostId) this.hostId = p.id;
@@ -235,8 +257,11 @@ class Room {
     if (!p) return;
     p.ws = null;
     if (this.watchers.includes(p)) this.watchers = this.watchers.filter((x) => x !== p);
-    else if (this.playing) { p.bot = p.gone = true; this.schedule(); } // the computer finishes this hand
-    else { this.players = this.players.filter((x) => x !== p); this.game = null; }
+    else if (this.game && (this.playing || GAMES[this.kind].auto)) {
+      p.bot = p.gone = true; // the computer finishes this round
+      if (this.playing) this.schedule();
+    }
+    else { clearTimeout(this.timer); this.players = this.players.filter((x) => x !== p); this.game = null; }
     if (p.id === this.hostId) this.hostId = (this.host() || {}).id || null;
     this.fillSeats();
     this.sync();
@@ -253,7 +278,7 @@ class Room {
 
   addBot() {
     if (this.playing) return 'in_progress';
-    if (this.players.length >= 4) return 'full';
+    if (this.players.length >= this.max) return 'full';
     this.game = null;
     const n = this.players.filter((p) => p.bot).length + 1;
     this.players.push(newPerson({ id: 'bot' + crypto.randomUUID(), name: 'Bot ' + n, bot: true }));
@@ -270,7 +295,8 @@ class Room {
 
   start() {
     if (this.playing) return 'in_progress';
-    const worstFirst = this.game ? this.game.finished.map((i) => this.players[i]).reverse() : [];
+    const spec = GAMES[this.kind];
+    const worstFirst = this.game && this.game.finished ? this.game.finished.map((i) => this.players[i]).reverse() : [];
     // People who left or disconnected lose their seat, and allowed people come in.
     this.players = this.players.filter((p) => !p.gone && (p.bot || p.ws));
     this.fillSeats();
@@ -283,42 +309,134 @@ class Room {
       out.ok = false;
       this.watchers.push(out);
     }
-    if (this.players.length < 2) { this.game = null; this.sync(); return 'need_players'; }
+    // Against the computer banker you can also play alone.
+    const min = spec.auto && this.banker === 'house' ? 1 : 2;
+    if (this.players.length < min) { this.game = null; this.sync(); return 'need_players'; }
+    for (const p of this.players) {
+      p.delta = 0;
+      if (p.points < 10) p.points += REFILL_POINTS;
+    }
     const s = RULES.winnerStartsNext ? this.players.findIndex((p) => p.id === this.lastWinner) : -1;
-    this.game = new Game(this.players.length, (n) => crypto.randomInt(n), s < 0 ? null : s);
+    const random = (n) => crypto.randomInt(n);
+    let banker = -1;
+    if (spec.auto && this.banker === 'rotate') {
+      banker = (this.players.findIndex((p) => p.id === this.bankerId) + 1) % this.players.length;
+      this.bankerId = this.players[banker].id;
+    }
+    this.game = this.kind === 'tienlen'
+      ? new Game(this.players.length, random, s < 0 ? null : s)
+      : new spec.Play(this.players.length, random, {
+        starter: s < 0 ? null : s, banker, points: this.players.map((p) => p.points),
+      });
+    this.stageKey = null;
+    this.stopping = false;
+    this.touched = false;
     this.schedule();
     this.sync();
     return null;
   }
 
-  act(seat, cards) {
-    const g = this.game;
-    if (!this.playing) return 'not_your_turn';
-    const err = cards ? g.play(seat, cards) : g.pass(seat);
+  // The host picks the game and who is the banker.
+  setup(kind, banker) {
+    if (this.playing) return 'in_progress';
+    if (banker === 'house' || banker === 'rotate') this.banker = banker;
+    if (Object.hasOwn(GAMES, kind) && kind !== this.kind) {
+      this.kind = kind;
+      this.lastWinner = null;
+      this.idle = 0;
+      clearTimeout(this.timer);
+      this.game = null;
+      // Too many people for this game: computer players go first, then the newest players wait in line.
+      while (this.players.length > this.max) {
+        const host = this.host();
+        let i = this.players.map((p) => p.bot).lastIndexOf(true);
+        if (i < 0) i = this.players.map((p) => p !== host).lastIndexOf(true);
+        const [out] = this.players.splice(i, 1);
+        if (!out.bot) this.watchers.unshift(out);
+      }
+      this.fillSeats();
+    }
+    this.sync();
+    return null;
+  }
+
+  // Leave a game with automatic rounds: now if a round just ended, else after this round.
+  stop() {
+    if (this.playing) this.stopping = !this.stopping;
+    else this.toLobby();
+    this.sync();
+    return null;
+  }
+  toLobby() {
+    clearTimeout(this.timer);
+    this.game = null;
+    this.idle = 0;
+    this.stopping = false;
+    this.players = this.players.filter((p) => !p.gone);
+    this.fillSeats();
+  }
+
+  act(seat, m) {
+    if (!this.playing || seat < 0) return 'not_your_turn';
+    const err = this.game.move(seat, m);
     if (err) return err;
+    if (!this.players[seat].bot) this.touched = true;
+    this.after();
+    return null;
+  }
+
+  after() {
+    const g = this.game;
     if (g.over) {
-      const w = this.players[g.finished[0]];
-      w.wins++;
-      this.lastWinner = w.id;
+      if (g.finished) {
+        const w = this.players[g.finished[0]];
+        w.wins++;
+        this.lastWinner = w.id;
+      }
+      if (g.deltas) {
+        this.players.forEach((p, i) => {
+          p.delta = g.deltas[i];
+          p.points = Math.max(0, p.points + p.delta);
+          if (!g.finished && p.delta > 0) p.wins++;
+        });
+      }
+      this.idle = this.touched ? 0 : this.idle + 1;
     }
     this.schedule();
     this.sync();
-    return null;
   }
 
   schedule() {
     clearTimeout(this.timer);
     this.timer = null;
-    if (!this.playing) return;
-    const seat = this.game.turn;
-    const p = this.players[seat];
-    const ms = p.bot ? 1200 : (p.ws ? RULES.turnSeconds : 10) * 1000;
-    this.deadline = Date.now() + ms;
-    this.timer = setTimeout(() => {
-      const g = this.game;
-      if (p.bot) this.act(seat, g.botMove(seat));
-      else this.act(seat, g.last ? null : [g.hands[seat][0]]); // time is up
-    }, ms);
+    const g = this.game, spec = GAMES[this.kind];
+    if (!g) return;
+    if (g.over) {
+      if (!spec.auto) return;
+      this.deadline = Date.now() + spec.pause * 1000;
+      this.timer = setTimeout(() => {
+        if (this.game !== g) return;
+        const someone = this.players.some((p) => p.ws) || this.watchers.some((p) => p.ws && p.ok);
+        if (this.stopping || this.idle >= 3 || !someone) { this.toLobby(); this.sync(); } else this.start();
+      }, spec.pause * 1000);
+      return;
+    }
+    if (this.stageKey !== g.stage) {
+      this.stageKey = g.stage;
+      this.deadline = Date.now() + g.seconds * 1000;
+    }
+    const waiting = this.players.map((p, i) => i).filter((i) => g.waiting(i));
+    const bot = waiting.find((i) => this.players[i].bot);
+    if (bot !== undefined) {
+      this.timer = setTimeout(() => {
+        if (g.move(bot, g.bot(bot))) g.auto();
+        this.after();
+      }, spec.auto ? 350 : 1200);
+      return;
+    }
+    // Do not wait long for people who are disconnected.
+    if (!waiting.some((i) => this.players[i].ws)) this.deadline = Math.min(this.deadline, Date.now() + 10000);
+    this.timer = setTimeout(() => { g.auto(); this.after(); }, Math.max(0, this.deadline - Date.now()));
   }
 
   say(ws, text) {
@@ -347,18 +465,18 @@ class Room {
         key: x.key, name: x.name, photo: x.photo, stats: x.stats, online: !!x.ws, ok: x.ok, wins: x.wins,
       })),
       players: this.players.map((x, i) => ({
-        key: x.key, name: x.name, photo: x.photo, stats: x.stats, bot: x.bot, online: x.bot || !!x.ws, wins: x.wins, host: x === host,
-        count: g ? g.hands[i].length : 0,
-        passed: g ? g.passed.has(i) : false,
-        place: g ? g.finished.indexOf(i) + 1 : 0,
+        key: x.key, name: x.name, photo: x.photo, stats: x.stats, bot: x.bot, online: x.bot || !!x.ws,
+        wins: x.wins, host: x === host, points: x.points, delta: x.delta,
+        count: g ? g.count(i) : 0,
+        waiting: g ? g.waiting(i) : false,
+        passed: g && g.passed ? g.passed.has(i) : false,
+        place: g && g.finished ? g.finished.indexOf(i) + 1 : 0,
       })),
-      hand: g && me >= 0 ? g.hands[me] : [],
-      turn: g ? g.turn : null,
-      free: g ? !g.last : false,
-      mustInclude: g && me >= 0 ? g.mustInclude : null,
-      table: g ? g.table : [], tableBy: g ? g.tableBy : null,
-      msLeft: this.playing ? Math.max(0, this.deadline - Date.now()) : 0,
-      turnMs: RULES.turnSeconds * 1000,
+      kind: this.kind, banker: this.banker, max: this.max, stopping: this.stopping,
+      hand: [], turn: g && g.turn !== undefined ? g.turn : null,
+      ...(g ? g.view(me) : {}),
+      msLeft: g ? Math.max(0, this.deadline - Date.now()) : 0,
+      turnMs: (g && g.over ? GAMES[this.kind].pause || 1 : g ? g.seconds : 1) * 1000,
     };
   }
 
@@ -453,8 +571,10 @@ function handle(ws, m) {
     case 'addbot': return isHost ? room.addBot() : 'host_only';
     case 'allow': return isHost ? room.allow(m.key, m.ok) : 'host_only';
     case 'removebot': return isHost ? room.removeBot() : 'host_only';
-    case 'play': return Array.isArray(m.cards) ? room.act(seat, m.cards) : 'invalid';
-    case 'pass': return room.act(seat, null);
+    case 'setup': return isHost ? room.setup(m.kind, m.banker) : 'host_only';
+    case 'stop': return isHost ? room.stop() : 'host_only';
+    case 'play': case 'pass': case 'card': case 'bet': case 'clear': case 'ready': case 'draw': case 'stay':
+      return room.act(seat, m);
     case 'chat': return room.say(ws, m.text);
     default: return null;
   }

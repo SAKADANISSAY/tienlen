@@ -1,6 +1,6 @@
-# ទៀនឡេន: Tien Len for Telegram
+# ទៀនឡេន: Khmer party games for Telegram
 
-An online card game for 2-4 friends, opened inside Telegram.
+Four games in one room, opened inside Telegram: ទៀនឡេន (4 players), កាតេ (6), ប៉ក់ក្តាំង (8) and ខ្លាឃ្លោក (8).
 
 ## Try it on your PC first
 
@@ -74,7 +74,25 @@ The pictures are `public/theme-*.svg`, original drawings you can open in Illustr
 To add one: put an SVG, PNG, JPG or WebP in `public`, copy a `[data-theme=...]` line at the top of
 `index.html`, and add its name to `THEMES` in the same file.
 
-## Rules in this version
+## The other games
+
+All points are free and only for fun. Everyone starts with 1000 in each room and gets 500 more after running out.
+In ប៉ក់ក្តាំង and ខ្លាឃ្លោក the host chooses the banker (computer, or players in turn), and new rounds start
+by themselves until the host taps **ឈប់**. After 3 rounds without anyone playing, the room goes back to the lobby.
+
+**កាតេ** (`kate.js`): 6 cards, 2 lowest, A highest. Rounds 1-4: beat the card with a higher one of the same suit, or
+throw a card face down. No round won in the first four means you are out. Round 5: the leader's card is open, the others
+play face down, then all are shown. The winner's last card leads round 6, and whoever wins it wins the game.
+Losers pay 20, knocked-out players pay 40.
+
+**ប៉ក់ក្តាំង** (`pok.js`): 2 cards, optional third. 8 or 9 with two cards is a pok.
+Strength: pok 9, pok 8, three of a kind (x5), straight flush (x5), straight (x3), three of J Q K (x3), then points.
+Two cards of one suit or a pair x2, three of one suit x3. Equal is a draw. The computer banker draws on 4 or less.
+
+**ខ្លាឃ្លោក** (`klok.js`): bet on six pictures, three dice. One match pays 1x, two 2x, three 3x.
+The drawings are `public/klok-*.svg`, made for this game. You can replace them with your own.
+
+## Rules of ទៀនឡេន
 
 - 3 is lowest and 2 is highest. Suits: spade < club < diamond < heart.
 - Singles, pairs, triples, four of a kind, straights of 3+, and 3+ consecutive pairs. Any suits.

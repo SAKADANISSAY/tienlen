@@ -49,3 +49,68 @@ for (let n = 2; n <= 4; n++) for (let i = 0; i < 3000; i++) {
   games++;
 }
 console.log('OK: rules checked, ' + games + ' full games played');
+
+// ---------- Kate, Pok Kdeng, Klah Klok ----------
+const { Kate, beatsCard } = require('./kate');
+const { Pok, evaluate, compare } = require('./pok');
+const { Klok } = require('./klok');
+const rnd = (m) => crypto.randomInt(m);
+const zero = (a) => assert.equal(a.reduce((x, y) => x + y, 0), 0);
+
+assert(beatsCard(c('AS')[0], c('KS')[0]));
+assert(beatsCard(c('3S')[0], c('2S')[0]));
+assert(!beatsCard(c('AH')[0], c('KS')[0]));
+
+const e = (s) => evaluate(c(s));
+assert.deepEqual([e('9S KD').name, e('9S KD').score, e('9S KD').mult], ['pok', 9, 1]);
+assert.deepEqual([e('4S 4D').name, e('4S 4D').score, e('4S 4D').mult], ['pok', 8, 2]);
+assert.deepEqual([e('2S 3S').score, e('2S 3S').mult], [5, 2]);
+assert.deepEqual([e('AS 2S 6S').score, e('AS 2S 6S').mult], [9, 3]);
+assert.equal(e('5S 6D 7C').name, 'straight');
+assert.equal(e('QS KS AS').name, 'straightflush');
+assert.equal(e('JS JD KC').name, 'faces');
+assert.equal(e('7S 7D 7C').mult, 5);
+assert.equal(compare(e('8S KD'), e('7S 7D 7C')), 1);
+assert.equal(compare(e('9S KD'), e('8S KC')), 1);
+assert.equal(compare(e('JS JD KC'), e('4S 5D KC')), 1);
+assert.equal(compare(e('2S 3D'), e('KS 5D')), 0);
+
+for (let i = 0; i < 6000; i++) {
+  const n = 2 + (i % 5), k = new Kate(n, rnd, { starter: i % 3 ? null : 0 });
+  let steps = 0;
+  while (!k.over) {
+    assert(++steps < 50);
+    for (let s = 0; s < n; s++) for (const p of k.view(s).plays) assert(p.up || p.seat === s || p.card === null);
+    if (i % 7 === 0) k.auto(); else assert.equal(k.move(k.turn, k.bot(k.turn)), null);
+  }
+  assert.equal(k.finished.length, n); assert(!k.out.has(k.finished[0])); zero(k.deltas);
+}
+for (let i = 0; i < 6000; i++) {
+  const n = 1 + (i % 8), banker = n > 1 && i % 2 ? i % n : -1;
+  const p = new Pok(n, rnd, { banker, points: Array(n).fill(1000) });
+  let steps = 0;
+  while (!p.over) {
+    assert(++steps < 60);
+    const v = p.view(-1);
+    v.hands.forEach((h) => assert(h.name === 'pok' || h.cards.every((x) => x === null)));
+    const s = p.hands.findIndex((_, x) => p.waiting(x));
+    if (rnd(5) === 0) { p.auto(); continue; }
+    const stage = p.stage;
+    assert.equal(p.move(s, p.phase === 'bank' ? { t: 'draw' } : p.bot(s)), null);
+    assert(p.stage !== stage || !p.waiting(s), 'one choice per phase');
+  }
+  if (banker >= 0) zero(p.deltas);
+  assert([...p.hands, p.bank].every((h) => h.length <= 3));
+}
+let paid = 0, bet = 0;
+for (let i = 0; i < 20000; i++) {
+  const k = new Klok(3, rnd, { banker: i % 2 ? 1 : -1, points: [1000, 1000, 1000] });
+  assert.equal(k.move(0, { t: 'bet', pick: 6, amount: 10 }), 'invalid');
+  assert.equal(k.move(0, { t: 'bet', pick: 2, amount: 100 }), null);
+  k.roll();
+  if (i % 2) zero(k.deltas);
+  paid += k.deltas[0]; bet += 100;
+  assert.equal(k.deltas[0], (k.dice.filter((d) => d === 2).length || -1) * 100);
+}
+assert(paid / bet < -0.03 && paid / bet > -0.13);
+console.log('OK: Kate, Pok Kdeng and Klah Klok');

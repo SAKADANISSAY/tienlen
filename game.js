@@ -74,6 +74,29 @@ class Game {
     this.passed = new Set();
     this.finished = [];  // seats in finishing order
     this.over = false;
+    this.stage = 0;      // goes up with every move, restarts the turn timer
+    this.seconds = RULES.turnSeconds;
+  }
+
+  // The five methods every game has, so rooms can run any of them.
+  waiting(seat) { return !this.over && seat === this.turn; }
+  count(seat) { return this.hands[seat].length; }
+  move(seat, m) {
+    const err = m.t === 'play' ? this.play(seat, m.cards) : m.t === 'pass' ? this.pass(seat) : 'invalid';
+    if (!err) this.stage++;
+    return err;
+  }
+  auto() { this.move(this.turn, this.last ? { t: 'pass' } : { t: 'play', cards: [this.hands[this.turn][0]] }); }
+  bot(seat) {
+    const cards = this.botMove(seat);
+    return cards ? { t: 'play', cards } : { t: 'pass' };
+  }
+  view(seat) {
+    return {
+      hand: seat >= 0 ? this.hands[seat] : [], free: !this.last,
+      mustInclude: seat >= 0 ? this.mustInclude : null,
+      table: this.table, tableBy: this.tableBy, passed: [...this.passed],
+    };
   }
 
   // Both return null when fine, or an error code.
@@ -181,4 +204,4 @@ class Game {
   }
 }
 
-module.exports = { Game, RULES, classify, beats, rank };
+module.exports = { Game, RULES, shuffledDeck, classify, beats, rank };

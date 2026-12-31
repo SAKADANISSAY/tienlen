@@ -58,8 +58,8 @@ h1{font-size:44px;line-height:1.5;color:var(--gold);text-align:center}
 .av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #meBtn{display:flex;align-items:center;gap:12px;background:var(--felt);text-align:left;padding:8px 14px}
 #meBtn small{display:block;color:var(--soft);font-weight:400;font-size:14px;line-height:1.5}
-#prof{position:fixed;inset:0;background:#000a;z-index:7;display:flex;align-items:flex-end;justify-content:center}
-#profBox{width:100%;max-width:560px;max-height:88vh;overflow:auto;background:var(--deep);border-radius:24px 24px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;align-items:center}
+#sheet,#prof{position:fixed;inset:0;background:#000a;z-index:7;display:flex;align-items:flex-end;justify-content:center}
+#sheetBox,#profBox{width:100%;max-width:560px;max-height:88vh;overflow:auto;background:var(--deep);border-radius:24px 24px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;align-items:center}
 #profBox .av{width:88px;height:88px;font-size:38px;border-width:3px}
 #profBox h2{font-size:22px;line-height:1.5;max-width:100%;overflow-wrap:anywhere;text-align:center}
 #stats{display:flex;gap:8px;width:100%}
@@ -126,6 +126,78 @@ h1{font-size:44px;line-height:1.5;color:var(--gold);text-align:center}
 #fx span{position:absolute;white-space:nowrap}
 #fx .say{background:var(--paper);color:var(--ink);border-radius:99px;padding:2px 14px;font-weight:700;font-size:15px}
 #fx .boom{font-size:40px;font-weight:700;color:#ffd05e;text-shadow:0 3px 14px #000}
+.card.back{background:repeating-linear-gradient(45deg,var(--gold) 0 4px,var(--line) 4px 8px);border:3px solid var(--paper)}
+.card.mini{width:30px;height:42px;font-size:14px;padding:2px 3px;border-radius:5px}
+.card.mini em{font-size:15px}
+.card.mini.back,.card.big.back{padding:0}
+.card.big{width:62px;height:88px;font-size:26px}
+.card.big em{font-size:34px}
+.card.win{box-shadow:0 0 0 3px var(--gold)}
+#pile.trick{padding:0!important;gap:7px}
+#pile.trick .card{margin:0!important}
+.play{width:46px;text-align:center}
+.play small{display:block;font-size:12px;line-height:1.5;margin-top:4px;background:var(--pill);border-radius:9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 3px}
+.play.old{opacity:.55}
+#hand.six{grid-template-columns:repeat(6,1fr);min-height:86px}
+#seats.watch.many{grid-template-columns:1fr 1fr 1fr}
+#games{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#games button{display:flex;align-items:center;gap:10px;text-align:left;background:var(--felt);border:2px solid var(--line);padding:7px 10px;color:var(--text);opacity:1}
+#games button[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+#games button>div{min-width:0}
+#games small{display:block;font-weight:400;font-size:13px;line-height:1.5;color:var(--soft)}
+#games img{width:32px;height:42px;object-fit:contain;flex:none}
+#games .card{flex:none}
+#bankRow button[aria-pressed=true]{background:var(--gold);color:var(--on)}
+#bankRow button{font-size:15px}
+#board{flex:1.7;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;position:relative}
+.zone{background:var(--pat) var(--pp)/var(--ps) var(--pr) var(--felt);border:2px solid var(--line);border-radius:20px;position:relative}
+.tag{display:inline-block;background:var(--pill);border-radius:99px;padding:0 12px;font-weight:700;font-size:15px}
+.tag.mine{color:var(--gold)}
+.plus{color:var(--ink)}
+.up1{color:#2f9e5b;font-weight:700}.down1{color:#e0483d;font-weight:700}
+.pill .up1,.pill .down1,.plus{background:var(--paper);border-radius:99px;padding:0 8px;font-size:14px}
+#bankZone{display:flex;align-items:center;justify-content:center;gap:12px;padding:10px;min-height:96px;flex:none}
+#bankZone .cards,.tile .cards,#mine .cards{display:flex;justify-content:center}
+#bankZone .cards{gap:5px;min-height:66px}
+#bankZone .info{text-align:center}
+#bankZone .info .av{margin:0 auto}
+#tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;flex:none}
+.tile{background:var(--felt);border:2px solid transparent;border-radius:12px;padding:5px 3px;text-align:center;min-width:0;min-height:0;color:var(--text);font-weight:400;line-height:1.5}
+.tile.on{border-color:var(--gold)}
+.tile .av{width:28px;height:28px;font-size:13px;margin:0 auto}
+.tile b,.tile small{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile small{color:var(--soft)}
+.tile .cards{min-height:42px;margin:2px 0}
+.tile .cards .card+.card{margin-left:-9px}
+#mine{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:120px;text-align:center}
+#mine .cards{gap:7px}
+.chips{min-height:58px;display:flex;gap:8px;width:100%;flex:none;align-items:center}
+.chip{flex:1;aspect-ratio:1;max-width:58px;min-height:0;padding:0;margin:auto;border-radius:50%;border:4px dashed #fff;font-size:15px;color:#fff;line-height:1}
+.chip:nth-child(1){background:#3c7fc0}.chip:nth-child(2){background:#2f9159}.chip:nth-child(3){background:#c8453d}.chip:nth-child(4){background:#7d4bb0}
+.chip.sel{outline:3px solid var(--gold);outline-offset:2px}
+#bowl{background:var(--felt);height:112px;flex:none;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#plate{position:absolute;bottom:9px;width:230px;height:30px;border-radius:50%;background:#f7efe0;border:3px solid #b98a4d}
+#dice{display:flex;gap:8px;position:relative}
+.die{width:56px;height:56px;border-radius:12px;background:#fffdf6;border:2px solid #cbb58d;padding:5px;box-shadow:0 3px 6px #0005}
+.die img,.pic img{width:100%;height:100%;object-fit:contain;display:block}
+#cup{position:absolute;bottom:20px;width:196px;height:74px;border-radius:98px 98px 16px 16px;background:linear-gradient(100deg,#8c3b2a,#d0674a 35%,#8c3b2a);border:3px solid #5d2418}
+#cup::after{content:"";position:absolute;left:0;right:0;bottom:12px;height:8px;background:#f0c35a}
+#cup.shake{animation:shake .16s linear infinite alternate}
+@keyframes shake{from{transform:translate(-7px,-3px) rotate(-5deg)}to{transform:translate(7px,-9px) rotate(5deg)}}
+#cup.lift{transition:transform .5s ease-in,opacity .5s;transform:translateY(-120px) rotate(14deg);opacity:0}
+#bowlSay{position:absolute;top:3px;font-size:14px;z-index:1}
+#mat{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;flex:1;min-height:210px}
+.pic{position:relative;background:#fff6df;color:#3b2716;border:3px solid #d9b56b;border-radius:14px;padding:4px 4px 22px;min-height:0;min-width:0;opacity:1!important;overflow:hidden}
+.pic img{height:100%;max-height:112px}
+.pic span{position:absolute;left:0;right:0;bottom:0;font-size:13px;line-height:22px}
+.pic i{position:absolute;top:4px;right:4px;font-style:normal;background:#c8322b;color:#fff;border-radius:99px;padding:0 8px;font-size:14px;line-height:22px;font-weight:700}
+.pic u{position:absolute;top:4px;left:6px;text-decoration:none;font-size:12px;line-height:22px;color:#715638}
+.pic.hit{border-color:#2f9e5b;box-shadow:0 0 0 3px #2f9e5b}
+.pic.miss{filter:grayscale(.7) opacity(.6)}
+#people{display:flex;gap:6px;overflow-x:auto;flex:none}
+#people>button{flex:none;display:flex;align-items:center;gap:5px;background:var(--felt);border-radius:99px;padding:2px 10px 2px 3px;min-height:0;font-size:13px;color:var(--text)}
+#people .av{width:28px;height:28px;font-size:13px}
+@media(prefers-reduced-motion:reduce){#cup.shake{animation:none}}
 #toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:var(--paper);color:var(--ink);border-radius:12px;padding:8px 18px;font-weight:600;z-index:9;width:max-content;max-width:90vw;text-align:center}
 @media(prefers-reduced-motion:reduce){.card{transition:none}}
 </style>
@@ -147,6 +219,8 @@ h1{font-size:44px;line-height:1.5;color:var(--gold);text-align:center}
   <section id="lobby" class="screen" hidden>
     <p class="note" id="lobbyTitle"></p>
     <div class="code" id="code"></div>
+    <div id="games"></div>
+    <div class="row" id="bankRow"></div>
     <div class="list" id="list"></div>
     <p class="note" id="viewers"></p>
     <div class="list" id="line"></div>
@@ -168,9 +242,10 @@ h1{font-size:44px;line-height:1.5;color:var(--gold);text-align:center}
   </section>
 
   <section id="play" class="screen" hidden style="gap:10px">
-    <div id="top"><button id="meTop" aria-label="គណនីខ្ញុំ"></button><span class="note" id="code2"></span><button class="chatBtn" id="chatBtn2" style="margin-left:auto" aria-label="មតិ">💬</button><button id="mute"></button><button id="leave2">ចាកចេញ</button></div>
+    <div id="top"><button id="meTop" aria-label="គណនីខ្ញុំ"></button><button class="note" id="code2"></button><button class="chatBtn" id="chatBtn2" style="margin-left:auto" aria-label="មតិ">💬</button><button id="mute"></button><button id="leave2">ចាកចេញ</button></div>
     <div id="seats"></div>
     <div id="table"><div id="pile"></div><div id="status" aria-live="polite"></div><div id="feed"></div></div>
+    <div id="board" hidden></div>
     <div id="bar"><i></i></div>
     <div id="hand"></div>
     <div class="row" id="acts">
@@ -178,6 +253,13 @@ h1{font-size:44px;line-height:1.5;color:var(--gold);text-align:center}
       <button class="main" id="put">ចុះបៀ</button>
     </div>
   </section>
+</div>
+<div id="sheet" hidden>
+  <div id="sheetBox" role="dialog" aria-modal="true">
+    <h2 style="font-size:20px">👀 ជួររង់ចាំ</h2>
+    <div class="list" id="line2" style="width:100%"></div>
+    <button id="sheetClose" style="width:100%">បិទ</button>
+  </div>
 </div>
 <div id="prof" hidden>
   <div id="profBox" role="dialog" aria-modal="true">
@@ -210,10 +292,12 @@ const RANKS = ['3','4','5','6','7','8','9','10','J','Q','K','A','2'], SUITS = ['
 const ERR = {
   auth: 'សូមបើកហ្គេមនេះក្នុង Telegram', no_room: 'រកមិនឃើញបន្ទប់', closed: 'បន្ទប់នេះបានបិទហើយ', full: 'បន្ទប់ពេញហើយ',
   in_progress: 'ហ្គេមកំពុងលេង សូមរង់ចាំ', need_players: 'ត្រូវការអ្នកលេងយ៉ាងតិច ២ នាក់',
-  host_only: 'សម្រាប់តែម្ចាស់បន្ទប់', not_your_turn: 'មិនទាន់ដល់វេនអ្នកទេ', invalid: 'បៀមិនត្រឹមត្រូវ',
+  host_only: 'សម្រាប់តែម្ចាស់បន្ទប់', no_points: 'ពិន្ទុមិនគ្រប់គ្រាន់', not_your_turn: 'មិនទាន់ដល់វេនអ្នកទេ', invalid: 'បៀមិនត្រឹមត្រូវ',
   slow: 'យឺតៗបន្តិច', too_low: 'បៀនេះស៊ីមិនបានទេ', must_lead: 'អ្នកត្រូវចុះបៀមុន',
 };
 let ws, S = null, ready = false, stop = false, sel = new Set(), bot = '', ends = 0, retry = 0, busy = false;
+const isAuto = (s) => s.kind === 'pok' || s.kind === 'klok'; // rounds follow each other
+let holdEnd = 0;
 let hold = false, holdT, ticked = 0;
 let want = null; // room to return to after a reconnect
 const q = new URLSearchParams(location.search);
@@ -228,6 +312,7 @@ const buzz = (k) => { try { tg.HapticFeedback.notificationOccurred(k); } catch {
 
 function card(c, tag) {
   const el = document.createElement(tag || 'div'), s = c % 4;
+  if (c === null) { el.className = 'card back'; return el; } // face down
   el.className = 'card' + (s > 1 ? ' red' : '');
   const r = document.createElement('span'), e = document.createElement('em');
   r.textContent = RANKS[c >> 2]; e.textContent = SUITS[s] + '\uFE0E';
@@ -357,6 +442,10 @@ function swish(at, len, freq, vol) {
 }
 const SOUND = {
   msg: () => { tone(740, 0, 0.07, 0.1); tone(990, 0.06, 0.1, 0.1); },
+  chip: () => { tone(1900, 0, 0.05, 0.16, 'triangle'); tone(2500, 0.04, 0.07, 0.14, 'triangle'); },
+  shake: () => { for (let i = 0; i < 13; i++) { swish(i * 0.12, 0.07, i % 2 ? 1500 : 2100, 0.6); tone(420 + (i % 3) * 90, i * 0.12, 0.04, 0.12, 'square'); } },
+  good: () => [659, 880, 1175].forEach((f, i) => tone(f, i * 0.1, 0.25, 0.2, 'triangle')),
+  bad: () => tone(260, 0, 0.35, 0.16, 'triangle', 150),
   tap: () => swish(0, 0.03, 3200, 0.16),
   deal: (n) => { for (let i = 0; i < n; i++) swish(i * 0.05, 0.05, 2300 + i * 50, 0.3); },
   play: (n) => {
@@ -416,17 +505,11 @@ function float(text, cls, p, o) {
 // Compares the old and new state and plays what happened in between.
 function effects(old, was) {
   if (!old || $('play').hidden) return;
+  if (S.kind !== 'tienlen') { FX[S.kind](old.kind === S.kind ? old : { ...old, phase: 'lobby' }, was); return; }
   const table = mid($('table').getBoundingClientRect());
   if (old.phase !== 'playing') {
     if (S.phase !== 'playing') return;
-    [...$('hand').children].forEach((el, i) => {
-      const c = mid(el.getBoundingClientRect());
-      move(el, [
-        { transform: `translate(${table.x - c.x}px,${table.y - c.y}px) rotate(-150deg) scale(.6)`, opacity: 0 },
-        { opacity: 1, offset: .3 },
-        { transform: 'none', opacity: 1 },
-      ], { duration: 340, delay: i * 50, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' });
-    });
+    flyIn([...$('hand').children], table);
     sound('deal', 13);
     if (S.turn === S.me) setTimeout(sound, 700, 'turn');
     return;
@@ -469,14 +552,27 @@ function effects(old, was) {
     float((p.place === 1 ? '🏆 ' : '') + 'ទី ' + km(p.place), 'say', at, { delay: 300, ms: 1500 });
     if (i !== S.me) return;
     sound(p.place === 1 ? 'win' : end ? 'last' : 'out');
-    if (p.place === 1) for (let k = 0; k < 26; k++) {
+    if (p.place === 1) confetti(table);
+  });
+  if (S.turn === S.me && old.turn !== S.me) sound('turn');
+}
+function confetti(table) {
+  for (let k = 0; k < 26; k++) {
       float(SUITS[k % 4] + '\uFE0E', '', table, {
         color: k % 4 > 1 ? '#ff7a70' : k % 3 ? '#f0b94a' : '#fff', dx: (Math.random() - .5) * innerWidth,
         dy: -60 - Math.random() * 220, fall: 260, spin: (Math.random() - .5) * 700, delay: 250 + Math.random() * 400, ms: 1700,
       });
-    }
+  }
+}
+function flyIn(els, from) {
+  els.forEach((el, i) => {
+    const c = mid(el.getBoundingClientRect());
+    move(el, [
+      { transform: `translate(${from.x - c.x}px,${from.y - c.y}px) rotate(-150deg) scale(.6)`, opacity: 0 },
+      { opacity: 1, offset: .3 },
+      { transform: 'none', opacity: 1 },
+    ], { duration: 340, delay: i * 50, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' });
   });
-  if (S.turn === S.me && old.turn !== S.me) sound('turn');
 }
 
 let toastT;
@@ -503,12 +599,15 @@ function connect() {
       S = m;
       clearTimeout(holdT);
       // Keep the table on screen for a moment so everyone sees the last cards.
-      hold = m.phase === 'over' && !!old && (old.phase === 'playing' || hold);
-      if (hold) holdT = setTimeout(() => { hold = false; render(); }, 2200); want = m.code; busy = false; ends = Date.now() + m.msLeft;
+      hold = !isAuto(m) && m.phase === 'over' && !!old && (old.phase === 'playing' || hold);
+      if (hold) {
+        if (old.phase === 'playing') holdEnd = Date.now() + (m.final ? 5600 : 2400);
+        holdT = setTimeout(() => { hold = false; render(); }, holdEnd - Date.now());
+      } want = m.code; busy = false; ends = Date.now() + m.msLeft;
       if (m.phase === 'playing' && m.turn === m.me && !mine) buzz('warning');
       render();
       effects(old, was);
-      if (old && old.phase === 'playing' && m.phase === 'over' && m.me >= 0) {
+      if (old && old.phase === 'playing' && m.phase === 'over' && m.me >= 0 && !isAuto(m)) {
         stats.games++;
         if (m.players[m.me].place === 1) stats.wins++;
         save('stats', JSON.stringify(stats)); sendStats();
@@ -523,7 +622,7 @@ function connect() {
     } else if (m.t === 'chat') {
       gotChat(m.item);
     } else if (m.t === 'left' || m.t === 'closed') {
-      if (m.t === 'closed') { toast('បន្ទប់ត្រូវបានបិទ'); $('prof').hidden = true; }
+      if (m.t === 'closed') { toast('បន្ទប់ត្រូវបានបិទ'); $('prof').hidden = $('sheet').hidden = true; }
       clearTimeout(holdT); hold = false;
       S = null; want = null; openChat(false); render();
     } else if (m.t === 'err') {
@@ -593,7 +692,7 @@ $('quick').append(...['👏', '😂', '😭', '🔥', '😡', '👍'].map((x) =>
 const label = (c) => RANKS[c >> 2] + SUITS[c % 4];
 
 function render() {
-  const ph = !S ? 'home' : hold ? 'playing' : S.phase;
+  const ph = !S ? 'home' : hold || (isAuto(S) && S.phase === 'over') ? 'playing' : S.phase;
   $('home').hidden = ph !== 'home';
   $('lobby').hidden = ph !== 'lobby' && ph !== 'over';
   $('play').hidden = ph !== 'playing';
@@ -613,19 +712,8 @@ function personRow(p, note, extra) {
   if (extra) d.append(extra);
   return d;
 }
-function renderLobby(over) {
-  $('lobbyTitle').textContent = over ? 'លទ្ធផល' : 'លេខកូដបន្ទប់';
-  $('code').textContent = over ? '🏆 ' + S.players.find((p) => p.place === 1).name : S.code;
-  $('code').style.letterSpacing = over ? '0' : '';
-  const ps = over ? [...S.players].sort((a, b) => a.place - b.place) : S.players;
-  $('list').replaceChildren(...ps.map((p) => personRow(p,
-    (over ? 'ទី ' + km(p.place) + ' · ' : p.host ? 'ម្ចាស់បន្ទប់ · ' : '') + (p.online ? '' : 'ដាច់ · ') + 'ឈ្នះ ' + km(p.wins))));
-
-  const line = S.watchers;
-  $('line').hidden = $('viewers').hidden = !line.length;
-  $('viewers').textContent = !S.queue ? '👀 ជួររង់ចាំ' + (S.isHost ? ' · ចុចអនុញ្ញាតឱ្យចូលលេង' : '')
-    : S.allowed ? '✓ ម្ចាស់បន្ទប់អនុញ្ញាតហើយ រង់ចាំហ្គេមបន្ទាប់' : '👀 រង់ចាំម្ចាស់បន្ទប់អនុញ្ញាត';
-  $('line').replaceChildren(...line.map((p, i) => {
+function lineRows() {
+  return S.watchers.map((p, i) => {
     let btn = null;
     if (S.isHost && S.queue !== i + 1) {
       btn = document.createElement('button');
@@ -634,22 +722,87 @@ function renderLobby(over) {
       btn.onclick = () => send({ t: 'allow', key: p.key, ok: !p.ok });
     }
     return personRow(p, !p.online ? 'ដាច់' : p.ok ? '✓' : 'ទី ' + km(i + 1), btn);
+  });
+}
+
+const GAMES = {
+  tienlen: { name: 'ទៀនឡេន', info: 'អស់បៀមុន · ៤ នាក់', card: 51 },
+  kate: { name: 'កាតេ', info: 'ឈ្នះជុំទី ៦ · ៦ នាក់', card: 44 },
+  pok: { name: 'ប៉ក់ក្តាំង', info: 'ជិត ៩ ជាងមេ · ៨ នាក់', card: 26 },
+  klok: { name: 'ខ្លាឃ្លោក', info: 'ទាយរូប · ៨ នាក់' },
+};
+const mk = (tag, cls, text) => {
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  if (text !== undefined) el.textContent = text;
+  return el;
+};
+function renderPicker() {
+  $('games').replaceChildren(...Object.entries(GAMES).filter(([id]) => S.isHost || id === S.kind).map(([id, g]) => {
+    const b = mk('button'), t = mk('div', '', g.name);
+    let pic;
+    if (g.card === undefined) { pic = new Image(); pic.src = 'klok-tiger.svg'; pic.alt = ''; } else { pic = card(g.card); pic.classList.add('mini'); }
+    t.append(mk('small', '', g.info));
+    b.append(pic, t);
+    b.setAttribute('aria-pressed', id === S.kind);
+    b.disabled = !S.isHost;
+    b.onclick = () => { if (id !== S.kind) { sound('tap'); send({ t: 'setup', kind: id }); } };
+    return b;
   }));
+  $('games').style.gridTemplateColumns = S.isHost ? '' : '1fr';
+  $('bankRow').hidden = !isAuto(S);
+  $('bankRow').replaceChildren(...[['house', '🤖 កុំព្យូទ័រធ្វើមេ'], ['rotate', '👑 ប្តូរវេនធ្វើមេ']]
+    .filter(([id]) => S.isHost || id === S.banker).map(([id, text]) => {
+      const b = mk('button', '', text);
+      b.setAttribute('aria-pressed', id === S.banker);
+      b.disabled = !S.isHost;
+      b.onclick = () => send({ t: 'setup', banker: id });
+      return b;
+    }));
+}
+function renderLobby(over) {
+  $('lobbyTitle').textContent = over ? 'លទ្ធផល' : 'លេខកូដបន្ទប់';
+  $('code').textContent = over ? '🏆 ' + S.players.find((p) => p.place === 1).name : S.code;
+  $('code').style.letterSpacing = over ? '0' : '';
+  renderPicker();
+  const ps = over ? [...S.players].sort((a, b) => a.place - b.place) : S.players;
+  $('list').replaceChildren(...ps.map((p) => personRow(p,
+    (over && S.kind === 'kate' ? (p.delta > 0 ? '+' : '−') + km(Math.abs(p.delta)) + ' · ' : over ? 'ទី ' + km(p.place) + ' · ' : p.host ? 'ម្ចាស់បន្ទប់ · ' : '') + (p.online ? '' : 'ដាច់ · ') + 'ឈ្នះ ' + km(p.wins))));
+
+  const line = S.watchers;
+  $('line').hidden = $('viewers').hidden = !line.length;
+  $('viewers').textContent = !S.queue ? '👀 ជួររង់ចាំ' + (S.isHost ? ' · ចុចអនុញ្ញាតឱ្យចូលលេង' : '')
+    : S.allowed ? '✓ ម្ចាស់បន្ទប់អនុញ្ញាតហើយ រង់ចាំហ្គេមបន្ទាប់' : '👀 រង់ចាំម្ចាស់បន្ទប់អនុញ្ញាត';
+  $('line').replaceChildren(...lineRows());
 
   const n = S.players.length, ready2 = line.filter((p, i) => p.ok || (S.isHost && S.queue === i + 1)).length;
   $('bots').hidden = $('closeRoom').hidden = !S.isHost;
-  $('addbot').disabled = n > 3;
+  $('addbot').disabled = n >= S.max;
   $('removebot').disabled = !S.players.some((p) => p.bot);
-  $('start').hidden = !S.isHost; $('start').disabled = n + ready2 < 2;
+  $('start').hidden = !S.isHost; $('start').disabled = n + ready2 < (isAuto(S) && S.banker === 'house' ? 1 : 2);
   $('start').textContent = over ? 'លេងម្តងទៀត' : 'ចាប់ផ្តើមលេង';
   $('waitHost').hidden = S.isHost || !!S.queue;
 }
 
+const signed = (n) => mk('span', 'plus ' + (n > 0 ? 'up1' : n < 0 ? 'down1' : ''), n > 0 ? '+' + km(n) : n < 0 ? '−' + km(-n) : '០');
+
 function renderPlay() {
-  const n = S.players.length, watch = S.me < 0, mine = S.turn === S.me, my = S.players[S.me] || {};
-  $('code2').textContent = S.code + (S.watchers.length ? '  👀 ' + km(S.watchers.length) : '');
-  $('hand').hidden = $('acts').hidden = $('chatBtn2').hidden = watch;
-  $('seats').className = watch ? 'watch' : '';
+  const auto = isAuto(S), watch = S.me < 0, my = S.players[S.me] || {};
+  const secret = S.kind === 'klok' && rolling ? my.delta : 0; // do not spoil the dice
+  $('code2').textContent = (S.kind === 'tienlen' || watch ? S.code : '🪙 ' + km(my.points - secret)) +
+    (S.watchers.length ? '  👀 ' + km(S.watchers.length) : '');
+  $('board').hidden = !auto;
+  $('seats').hidden = $('table').hidden = auto;
+  $('hand').hidden = $('acts').hidden = auto || watch;
+  $('chatBtn2').hidden = watch;
+  $('hand').className = S.kind === 'kate' ? 'six' : '';
+  if (!$('sheet').hidden) $('line2').replaceChildren(...lineRows());
+  if (S.kind === 'pok') renderPok(); else if (S.kind === 'klok') renderKlok(); else renderCards();
+}
+
+function renderCards() {
+  const n = S.players.length, watch = S.me < 0, mine = S.turn === S.me, my = S.players[S.me] || {}, kate = S.kind === 'kate';
+  $('seats').className = watch ? 'watch' + (n > 4 ? ' many' : '') : '';
   const seats = [];
   for (let i = 1; i < n + (watch ? 1 : 0); i++) {
     const k = (S.me + i) % n, p = S.players[k];
@@ -658,21 +811,25 @@ function renderPlay() {
     d.className = 'seat' + (S.turn === k ? ' on' : '') + (p.passed || !p.online ? ' off' : '') + (p.place ? ' done' : '');
     d.dataset.seat = k;
     b.textContent = p.name;
-    s.textContent = p.place ? 'ទី ' + km(p.place) : !p.online ? 'ដាច់' : p.passed ? 'រំលង · ' + km(p.count) : 'បៀ ' + km(p.count);
+    if (kate) {
+      const out = S.out.includes(k);
+      if (out) d.classList.add('off');
+      s.textContent = out ? 'ធ្លាក់' : S.wins[k] ? (S.wins[k] < 3 ? '🏅'.repeat(S.wins[k]) : '🏅×' + km(S.wins[k])) : p.online ? '–' : 'ដាច់';
+    } else s.textContent = p.place ? 'ទី ' + km(p.place) : !p.online ? 'ដាច់' : p.passed ? 'រំលង · ' + km(p.count) : 'បៀ ' + km(p.count);
     t.append(b, s); d.append(avatar(p, 'seat'), t); seats.push(d);
   }
   $('seats').replaceChildren(...seats);
-  $('pile').className = S.free ? 'old' : '';
-  $('pile').replaceChildren(...S.table.map((c) => card(c)));
-  const w = $('table').clientWidth - 24, m = S.table.length;
-  const lap = m > 1 ? Math.max(22, 46 - (w - 46) / (m - 1)) : 22;
-  $('pile').style.paddingLeft = lap + 'px';
-  for (const c of $('pile').children) c.style.marginLeft = -lap + 'px';
-
+  if (kate) renderTrick(); else {
+    $('pile').className = S.free ? 'old' : '';
+    $('pile').replaceChildren(...S.table.map((c) => card(c)));
+    const w = $('table').clientWidth - 24, m = S.table.length;
+    const lap = m > 1 ? Math.max(22, 46 - (w - 46) / (m - 1)) : 22;
+    $('pile').style.paddingLeft = lap + 'px';
+    for (const c of $('pile').children) c.style.marginLeft = -lap + 'px';
+    $('status').textContent = my.place ? 'អ្នកបានទី ' + km(my.place) + ' 🎉'
+      : mine ? (S.free ? 'វេនអ្នក ចុះបៀមុន' : 'វេនអ្នក') : S.turn === null ? '' : 'វេន ' + S.players[S.turn].name;
+  }
   $('status').className = mine ? 'mine' : '';
-  $('status').textContent = my.place ? 'អ្នកបានទី ' + km(my.place) + ' 🎉'
-    : mine ? (S.free ? 'វេនអ្នក ចុះបៀមុន' : 'វេនអ្នក') : S.turn === null ? '' : 'វេន ' + S.players[S.turn].name;
-
   if (watch) $('status').textContent += (S.turn === null ? '' : ' · ') + (S.allowed ? '✓ លេងហ្គេមបន្ទាប់' : 'ជួរទី ' + km(S.queue));
 
   sel = new Set([...sel].filter((c) => S.hand.includes(c)));
@@ -683,16 +840,278 @@ function renderPlay() {
     el.setAttribute('aria-pressed', sel.has(c));
     el.classList.toggle('up', sel.has(c));
     el.onclick = () => {
-      sel.has(c) ? sel.delete(c) : sel.add(c);
-      el.classList.toggle('up', sel.has(c)); el.setAttribute('aria-pressed', sel.has(c));
+      const had = sel.has(c);
+      if (kate) sel.clear(); // one card at a time
+      had ? sel.delete(c) : sel.add(c);
+      for (const x of $('hand').children) {
+        x.classList.toggle('up', sel.has(+x.dataset.c)); x.setAttribute('aria-pressed', sel.has(+x.dataset.c));
+      }
       buttons(); sound('tap');
     };
     return el;
   }));
   buttons();
 }
+// ---------- Kate ----------
+const power = (c) => ((c >> 2) + 1) % 13; // 2 is lowest, A highest
+let finalStep = 0, finalT;
+function renderTrick() {
+  let plays = S.plays, win = null, text;
+  const who = (i) => (i === S.me ? 'អ្នក' : S.players[i].name);
+  if (S.phase === 'over') {
+    if (S.final) {
+      const six = finalStep > 0;
+      plays = six ? S.final.six : S.final.five;
+      win = six ? S.players.findIndex((p) => p.place === 1) : S.final.w5;
+      text = 'ជុំទី ' + km(six ? 6 : 5) + ' · ' + who(win) + (six ? ' ឈ្នះហ្គេម! 🏆' : ' ឈ្នះ');
+    } else {
+      plays = S.last.plays; win = S.last.winner;
+      text = who(win) + ' ឈ្នះហ្គេម! 🏆';
+    }
+  } else {
+    if (!plays.length && S.last) { plays = S.last.plays; win = S.last.winner; }
+    text = 'ជុំទី ' + km(S.round) + '/៦ · ' + (S.turn === S.me ? 'វេនអ្នក' : 'វេន ' + S.players[S.turn].name);
+    if (S.out.includes(S.me)) text += ' · អ្នកធ្លាក់ហើយ';
+  }
+  $('pile').className = 'trick';
+  $('pile').replaceChildren(...plays.map((p) => {
+    const d = mk('div', 'play' + (S.phase !== 'over' && !S.plays.length ? ' old' : '')), c = card(p.up ? p.card : null);
+    d.dataset.by = p.seat;
+    if (p.seat === win || (win === null && p.up && p.card === S.best)) c.classList.add('win');
+    d.append(c, mk('small', '', S.players[p.seat].name));
+    return d;
+  }));
+  $('status').textContent = text;
+}
+
+// ---------- Pok Kdeng ----------
+const POKNAME = { triple: 'បៀបី', straightflush: 'តម្រៀបពណ៌', straight: 'តម្រៀប', faces: 'J Q K' };
+const pokLabel = (h) => (!h.name ? '' : (h.name === 'pok' ? 'ប៉ក់ ' + km(h.score) : POKNAME[h.name] || km(h.score) + ' ពិន្ទុ') + (h.mult > 1 ? ' ×' + km(h.mult) : ''));
+function cardsOf(h, size, key) {
+  const d = mk('div', 'cards');
+  d.dataset.hand = key;
+  h.cards.forEach((c) => { const e = card(c); if (size) e.classList.add(size); d.append(e); });
+  return d;
+}
+function stopButton() {
+  const b = mk('button', '', S.stopping ? 'បន្តលេង' : '⏹ ឈប់');
+  b.onclick = () => send({ t: 'stop' });
+  return b;
+}
+function renderPok() {
+  const over = S.phase === 'over', watch = S.me < 0, kids = [];
+  const bankSeat = S.bankSeat, bh = bankSeat < 0 ? S.bank : S.hands[bankSeat], me = S.players[S.me];
+  if (!(bankSeat === S.me && !watch)) {
+    const z = mk('div', 'zone'), info = mk('div', 'info'), p = bankSeat < 0 ? { key: 'house', name: 'មេ', bot: true } : S.players[bankSeat];
+    z.id = 'bankZone';
+    info.append(avatar(p, 'bank'), mk('span', 'tag', '👑 ' + (bankSeat < 0 ? 'មេ' : p.name)));
+    const right = mk('div'), l = pokLabel(bh);
+    right.style.textAlign = 'center';
+    right.append(cardsOf(bh, '', 'bank'));
+    if (l) right.append(mk('span', 'tag', l));
+    if (bankSeat >= 0 && over && p.delta) right.append(signed(p.delta));
+    z.append(info); if (bh.cards.length) z.append(right);
+    kids.push(z);
+  }
+  const t = mk('div'); t.id = 'tiles';
+  S.players.forEach((p, i) => {
+    if (i === S.me || i === bankSeat) return;
+    const h = S.hands[i], b = mk('button', 'tile' + (p.waiting ? ' on' : ''));
+    b.onclick = () => openProfile(p);
+    b.append(avatar(p, 'tile'), mk('b', '', p.name));
+    if (h.cards.length) b.append(cardsOf(h, 'mini', i));
+    if (over && S.bets[i] > 0) b.append(mk('small', '', pokLabel(h)), signed(p.delta));
+    else b.append(mk('small', '', S.bets[i] === null ? '…' : S.bets[i] ? (h.name ? pokLabel(h) : 'ដាក់ ' + km(S.bets[i])) : 'សម្រាក'));
+    t.append(b);
+  });
+  if (t.children.length) kids.push(t);
+
+  const z = mk('div', 'zone'); z.id = 'mine';
+  const row = mk('div', 'chips');
+  if (watch) z.append(mk('span', 'tag', S.allowed ? '✓ លេងជុំបន្ទាប់' : '👀 ជួរទី ' + km(S.queue)));
+  else {
+    const h = S.hands[S.me], bank = bankSeat === S.me;
+    if (h.cards.length) {
+      z.append(cardsOf(h, 'big', S.me));
+      if (h.name) z.append(mk('span', 'tag mine', pokLabel(h)));
+    }
+    let say = '';
+    if (over) {
+      if (S.bets[S.me] > 0 || bank) z.append(signed(me.delta));
+      else say = 'អ្នកសម្រាកជុំនេះ';
+      if (!bh.cards.length) say = 'គ្មានអ្នកដាក់ពិន្ទុទេ';
+      if (S.stopping) say = 'ចប់ក្រោយជុំនេះ';
+    } else if (S.pokPhase === 'bet') say = bank ? '👑 អ្នកជាមេ រង់ចាំគេដាក់ពិន្ទុ' : S.bets[S.me] === null ? 'ដាក់ប៉ុន្មាន?' : S.bets[S.me] ? 'ដាក់ ' + km(S.bets[S.me]) + ' · រង់ចាំអ្នកដទៃ' : 'អ្នកសម្រាកជុំនេះ';
+    else say = me.waiting ? 'យកបៀមួយទៀតទេ?' : bank ? '👑 អ្នកជាមេ' : 'រង់ចាំអ្នកដទៃ…';
+    if (say) z.append(mk('span', 'tag', say));
+    if (me.waiting && S.pokPhase === 'bet') {
+      row.append(...S.chips.map((c) => {
+        const b = mk('button', 'chip', km(c));
+        b.disabled = c > me.points;
+        b.onclick = () => { sound('chip'); send({ t: 'bet', amount: c }); };
+        return b;
+      }));
+      const no = mk('button', '', 'សម្រាក'); no.style.padding = '8px 12px';
+      no.onclick = () => send({ t: 'bet', amount: 0 });
+      row.append(no);
+    } else if (me.waiting) {
+      const a = mk('button', 'main', 'យកមួយទៀត'), s = mk('button', '', 'គ្រប់ហើយ');
+      a.style.flex = s.style.flex = 1;
+      a.onclick = () => send({ t: 'draw' }); s.onclick = () => send({ t: 'stay' });
+      row.append(s, a);
+    } else if (S.isHost) { const b = stopButton(); b.style.flex = 1; row.append(b); }
+  }
+  kids.push(z); if (row.children.length) kids.push(row);
+  $('board').replaceChildren(...kids);
+}
+
+// ---------- Klah Klok ----------
+const PICS = [['tiger', 'ខ្លា'], ['gourd', 'ឃ្លោក'], ['rooster', 'មាន់'], ['prawn', 'បង្កង'], ['crab', 'ក្តាម'], ['fish', 'ត្រី']];
+let chipNow = 10, rolling = false, rollT;
+const picture = (i) => { const im = new Image(); im.src = 'klok-' + PICS[i][0] + '.svg'; im.alt = PICS[i][1]; return im; };
+function renderKlok() {
+  const over = S.phase === 'over', open = over && !rolling, watch = S.me < 0, me = S.players[S.me] || {};
+  const bank = !watch && S.bankSeat === S.me, my = watch ? [0, 0, 0, 0, 0, 0] : S.bets[S.me], can = !watch && me.waiting;
+  const z = mk('div', 'zone'); z.id = 'bowl';
+  const plate = mk('div'), dice = mk('div'), cup = mk('div', over ? (rolling ? 'shake' : 'lift') : '');
+  plate.id = 'plate'; dice.id = 'dice'; cup.id = 'cup';
+  if (open) dice.append(...S.dice.map((d) => { const e = mk('div', 'die'); e.append(picture(d)); return e; }));
+  z.append(plate, dice);
+  if (!open) z.append(cup);
+  const say = mk('span', 'tag', rolling ? 'កំពុងអង្រួន…' : watch ? (S.allowed ? '✓ លេងជុំបន្ទាប់' : '👀 ជួរទី ' + km(S.queue))
+    : over ? '' : bank ? '👑 អ្នកជាមេ' : can ? 'ដាក់លើរូបដែលអ្នកចូលចិត្ត' : 'រង់ចាំអ្នកដទៃ…');
+  say.id = 'bowlSay';
+  if (say.textContent) z.append(say);
+
+  const mat = mk('div'); mat.id = 'mat';
+  mat.append(...PICS.map(([, name], i) => {
+    const all = S.bets.reduce((s, r) => s + r[i], 0), hits = open ? S.dice.filter((d) => d === i).length : 0;
+    const b = mk('button', 'pic' + (hits ? ' hit' : open ? ' miss' : ''));
+    b.append(picture(i), mk('span', '', name + (hits > 1 ? ' ×' + km(hits) : '')));
+    if (my[i]) b.append(mk('i', '', km(my[i])));
+    if (all - my[i]) b.append(mk('u', '', '👥 ' + km(all - my[i])));
+    b.disabled = !can;
+    b.onclick = () => { sound('chip'); send({ t: 'bet', pick: i, amount: chipNow }); };
+    return b;
+  }));
+
+  const people = mk('div'); people.id = 'people';
+  if (S.bankSeat < 0) { const b = mk('button', '', '👑 មេ'); b.prepend(avatar({ key: 'house', name: 'មេ', bot: true }, 'kk')); people.append(b); }
+  S.players.forEach((p, i) => {
+    const b = mk('button');
+    b.append(avatar(p, 'kk'), (i === S.bankSeat ? '👑 ' : '') + p.name + (!over && !p.waiting && i !== S.bankSeat ? ' ✓' : ''));
+    if (open) b.append(signed(p.delta));
+    b.onclick = () => openProfile(p);
+    people.append(b);
+  });
+
+  const row = mk('div', 'chips');
+  if (can) {
+    row.append(...S.chips.map((c) => {
+      const b = mk('button', 'chip' + (c === chipNow ? ' sel' : ''), km(c));
+      b.setAttribute('aria-pressed', c === chipNow);
+      b.onclick = () => { chipNow = c; sound('tap'); renderKlok(); };
+      return b;
+    }));
+    const undo = mk('button', '', 'លុប'), ok = mk('button', 'main', 'រួចរាល់');
+    undo.setAttribute('aria-label', 'លុបការដាក់ទាំងអស់'); undo.style.padding = ok.style.padding = '8px 10px'; undo.style.fontSize = ok.style.fontSize = '15px';
+    undo.disabled = !my.some(Boolean);
+    undo.onclick = () => send({ t: 'clear' }); ok.onclick = () => send({ t: 'ready' });
+    row.append(undo, ok);
+  } else if (S.isHost && !rolling) { const b = stopButton(); b.style.flex = 1; row.append(b); }
+  const old = $('board').scrollTop, side = $('people') ? $('people').scrollLeft : 0;
+  $('board').replaceChildren(z, mat, people, row);
+  $('board').scrollTop = old; people.scrollLeft = side;
+}
+
+// ---------- What happened, for the three newer games ----------
+const centre = (el) => mid(el.getBoundingClientRect());
+function result(at) {
+  const d = S.me >= 0 ? S.players[S.me].delta : 0;
+  if (!d) return;
+  sound(d > 0 ? 'good' : 'bad'); buzz(d > 0 ? 'success' : 'warning');
+  float((d > 0 ? '+' : '−') + km(Math.abs(d)), 'boom', at, { ms: 1500, dy: -60, color: d > 0 ? '#7be3a0' : '#ff8d80' });
+}
+const FX = {
+  kate(old) {
+    const table = centre($('table'));
+    if (old.phase !== 'playing') {
+      if (S.phase !== 'playing') return;
+      flyIn([...$('hand').children], table); sound('deal', 6);
+      if (S.turn === S.me) setTimeout(sound, 500, 'turn');
+      return;
+    }
+    if (S.phase === 'over') {
+      finalStep = 0; clearTimeout(finalT); sound('play', 3);
+      const end = () => {
+        const w = S.players.findIndex((p) => p.place === 1);
+        if (S.me >= 0) sound(w === S.me ? 'win' : 'last');
+        if (w === S.me) confetti(table);
+      };
+      if (!S.final) { end(); return; }
+      renderTrick(); flip($('pile').querySelectorAll('.card'));
+      finalT = setTimeout(() => {
+        finalStep = 1;
+        if (!S || S.kind !== 'kate' || S.phase !== 'over' || $('play').hidden) return;
+        renderTrick(); flip($('pile').querySelectorAll('.card')); sound('play', 3); end();
+      }, 2500);
+      return;
+    }
+    if (old.turn === S.turn && old.plays.length === S.plays.length) return;
+    const by = old.turn, el = $('pile').querySelector(`[data-by="${by}"]`), src = seatEl(by);
+    if (el && src) {
+      const a = centre(src), b = centre(el);
+      move(el, [{ transform: `translate(${a.x - b.x}px,${a.y - b.y}px) scale(.6)` }, { transform: 'scale(1.12)', offset: .8 }, { transform: 'none' }], { duration: 300, easing: 'ease-out' });
+    }
+    sound('play', 1);
+    if (!S.plays.length && S.last) {
+      const w = seatEl(S.last.winner);
+      if (w) float('🏅 ឈ្នះជុំ', 'say', centre(w), { delay: 250 });
+    }
+    if (S.turn === S.me) sound('turn');
+  },
+  pok(old) {
+    if (S.phase === 'over' && old.phase !== 'playing') return;
+    const from = { x: innerWidth / 2, y: 60 }, fresh = [], shown = [];
+    const before = (k) => { const h = old.phase !== 'playing' ? null : k === 'bank' ? (old.bankSeat < 0 ? old.bank : old.hands[old.bankSeat]) : old.hands && old.hands[k]; return h ? h.cards : []; };
+    $('board').querySelectorAll('.cards').forEach((d) => {
+      const was = before(d.dataset.hand), now = d.dataset.hand === 'bank' ? (S.bankSeat < 0 ? S.bank : S.hands[S.bankSeat]).cards : S.hands[d.dataset.hand].cards;
+      [...d.children].forEach((el, i) => { if (i >= was.length) fresh.push(el); else if (was[i] === null && now[i] !== null) shown.push(el); });
+    });
+    if (fresh.length) { flyIn(fresh, from); sound('deal', Math.min(10, fresh.length)); }
+    flip(shown);
+    if (S.phase === 'over') setTimeout(() => { if (S && S.kind === 'pok' && S.phase === 'over' && !$('play').hidden && $('mine')) result(centre($('mine'))); }, 650);
+    else if (S.me >= 0 && S.players[S.me].waiting && !(old.phase === 'playing' && old.pokPhase === S.pokPhase)) setTimeout(sound, 300, 'turn');
+  },
+  klok(old) {
+    if (S.phase !== 'over') { if (old.phase !== 'playing') { rolling = false; clearTimeout(rollT); renderPlay(); sound('turn'); } return; }
+    if (old.phase !== 'playing') return;
+    rolling = true; renderPlay(); sound('shake');
+    clearTimeout(rollT);
+    rollT = setTimeout(() => {
+      rolling = false;
+      if (!S || S.kind !== 'klok' || $('play').hidden) return;
+      renderPlay();
+      if (S.phase !== 'over') return;
+      flip($('dice').children); sound('play', 3);
+      setTimeout(() => { if ($('bowl')) result(centre($('bowl'))); }, 350);
+    }, 1700);
+  },
+};
+const flip = (els) => [...els].forEach((el, i) => move(el, [{ transform: 'scaleX(0)' }, { transform: 'scale(1.12)', offset: .7 }, { transform: 'none' }], { duration: 320, delay: i * 70, easing: 'ease-out', fill: 'backwards' }));
+
 function buttons() {
   const mine = S.turn === S.me && !busy;
+  if (S.kind === 'kate') {
+    const c = [...sel][0], leads = !S.plays.length, five = S.round === 5 && !leads;
+    $('put').textContent = leads ? 'ចុះបៀ' : five ? 'ដាក់ផ្កាប់' : 'ស៊ី';
+    $('pass').textContent = 'បោះផ្កាប់';
+    $('pass').hidden = leads || five;
+    $('pass').disabled = !mine || !sel.size;
+    $('put').disabled = !mine || !sel.size || (!leads && !five && !(c % 4 === S.best % 4 && power(c) > power(S.best)));
+    return;
+  }
+  $('put').textContent = 'ចុះបៀ'; $('pass').textContent = 'រំលង'; $('pass').hidden = false;
   $('put').disabled = !mine || !sel.size;
   $('pass').disabled = !mine || S.free;
 }
@@ -702,8 +1121,21 @@ $('joinForm').onsubmit = (e) => { e.preventDefault(); $('codeIn').blur(); send({
 $('start').onclick = () => send({ t: 'start' });
 $('addbot').onclick = () => send({ t: 'addbot' });
 $('removebot').onclick = () => send({ t: 'removebot' });
-$('put').onclick = () => { busy = true; buttons(); send({ t: 'play', cards: [...sel] }); };
-$('pass').onclick = () => { busy = true; buttons(); sel.clear(); send({ t: 'pass' }); };
+$('put').onclick = () => {
+  busy = true; buttons();
+  send(S.kind === 'kate' ? { t: 'card', card: [...sel][0], up: true } : { t: 'play', cards: [...sel] });
+};
+$('pass').onclick = () => {
+  const c = [...sel][0];
+  busy = true; buttons(); sel.clear();
+  send(S.kind === 'kate' ? { t: 'card', card: c, up: false } : { t: 'pass' });
+};
+$('code2').onclick = () => {
+  if (!S || !S.watchers.length) return;
+  $('line2').replaceChildren(...lineRows()); $('sheet').hidden = false;
+};
+$('sheetClose').onclick = () => { $('sheet').hidden = true; };
+$('sheet').onclick = (e) => { if (e.target === $('sheet')) $('sheet').hidden = true; };
 $('leave1').onclick = () => send({ t: 'leave' });
 function ask(msg, yes) {
   const go = (ok) => { if (ok) yes(); };
@@ -713,16 +1145,16 @@ $('leave2').onclick = () => ask('ចាកចេញពីហ្គេម?', () =
 $('closeRoom').onclick = () => ask('បិទបន្ទប់នេះសម្រាប់អ្នកទាំងអស់គ្នា?', () => send({ t: 'close' }));
 $('invite').onclick = () => {
   const link = bot ? `https://t.me/${bot}?startapp=${S.code}` : `${location.origin}/?room=${S.code}`;
-  const share = 'https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent('មកលេងទៀនឡេនជាមួយគ្នា! 🃏');
+  const share = 'https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent('មកលេង' + GAMES[S.kind].name + 'ជាមួយគ្នា! 🃏');
   if (initData) tg.openTelegramLink(share); else window.open(share, '_blank');
 };
 setInterval(() => {
-  if (S && S.phase === 'playing' && S.turn === S.me) {
+  if (S && S.phase === 'playing' && S.me >= 0 && S.players[S.me].waiting) {
     const left = Math.ceil((ends - Date.now()) / 1000);
     if (left > 0 && left <= 5 && left !== ticked) sound('tick');
     ticked = left;
   }
-  if (S && S.phase === 'playing') $('bar').firstChild.style.width = Math.max(0, Math.min(100, (ends - Date.now()) / S.turnMs * 100)) + '%';
+  if (S && (S.phase === 'playing' || isAuto(S))) $('bar').firstChild.style.width = Math.max(0, Math.min(100, (ends - Date.now()) / S.turnMs * 100)) + '%';
 }, 200);
 setInterval(() => { if (ready && ws.readyState === 1) ws.send('{"t":"ping"}'); }, 25000);
 connect();
