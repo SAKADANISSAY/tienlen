@@ -7,6 +7,7 @@ const SIKU_THAI = {
   takeSeconds: 15,
   throwSeconds: 20,
   loserPays: 20, // each loser pays the winner
+  maxShuffles: 3, // after this many reshuffles nobody wins
 };
 
 const value = (c) => { const r = rank(c); return r === 12 ? 2 : r === 11 ? 1 : r + 3; }; // 10 J Q K = 10 11 12 13
@@ -26,7 +27,9 @@ class SikuThai {
   // starter: the dealer (last winner) plays first
   constructor(n, randomInt, { starter = null } = {}) {
     this.n = n;
+    this.randomInt = randomInt;
     this.deck = shuffledDeck(randomInt);
+    this.shuffles = 0;
     this.dealer = starter === null ? randomInt(n) : starter;
     this.hands = Array.from({ length: n }, () => this.deck.splice(-5));
     this.open = null;  // the card thrown last: only the next player may take it
@@ -68,8 +71,22 @@ class SikuThai {
     this.open = m.card;
     this.openBy = seat;
     this.taken = null;
-    if (!this.deck.length) this.end(null); else this.go('take', (seat + 1) % this.n);
+    if (!this.deck.length && !this.reshuffle()) this.end(null); else this.go('take', (seat + 1) % this.n);
     return null;
+  }
+
+  // The deck ran out: the older thrown cards become the new deck. The newest one stays open.
+  reshuffle() {
+    if (!this.pile.length || this.shuffles >= SIKU_THAI.maxShuffles) return false;
+    const d = this.pile.map((p) => p.c);
+    for (let i = d.length - 1; i > 0; i--) {
+      const j = this.randomInt(i + 1);
+      [d[i], d[j]] = [d[j], d[i]];
+    }
+    this.deck = d;
+    this.pile = [];
+    this.shuffles++;
+    return true;
   }
 
   end(w) {
@@ -78,7 +95,7 @@ class SikuThai {
     this.step = 'over';
     this.stage++;
     this.deltas = Array(this.n).fill(0);
-    if (w === null) return; // the deck ran out: nobody wins
+    if (w === null) return; // nobody wins
     const rest = [...Array(this.n).keys()].filter((i) => i !== w)
       .sort((a, b) => split(this.hands[b]).pairs.length - split(this.hands[a]).pairs.length);
     this.finished = [w, ...rest];
@@ -94,7 +111,9 @@ class SikuThai {
     // Throw the single card whose partners are mostly gone already.
     const seen = this.pile.map((p) => p.c);
     const gone = (c) => seen.filter((x) => isPair(x, c)).length;
-    return { t: 'card', card: loose.sort((a, b) => gone(b) - gone(a))[0] };
+    // Among equals pick at random. Always throwing the lowest makes everyone hoard the same high cards.
+    const best = Math.max(...loose.map(gone)), choices = loose.filter((c) => gone(c) === best);
+    return { t: 'card', card: choices[this.randomInt(choices.length)] };
   }
   idle(seat) { return this.bot(seat); } // played for someone who is away
 
@@ -104,7 +123,7 @@ class SikuThai {
       hand: [...mine.pairs.flat(), ...mine.loose],
       myPairs: mine.pairs.length,
       open: this.open, openBy: this.openBy, pile: this.pile, step: this.step,
-      deck: this.deck.length, dealer: this.dealer,
+      deck: this.deck.length, dealer: this.dealer, shuffles: this.shuffles,
       // Everyone sees where a card came from; only the player sees a card from the deck.
       taken: this.taken && {
         ...this.taken, card: this.taken.from === 'last' || this.taken.seat === seat ? this.taken.card : null,

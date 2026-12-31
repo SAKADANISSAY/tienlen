@@ -147,7 +147,8 @@ for (let i = 0; i < 12000; i++) {
   const n = 2 + (i % 5), s = new SikuThai(n, rnd, { starter: i % 3 ? null : 0 });
   let steps = 0;
   while (!s.over) {
-    assert(++steps < 200);
+    assert(++steps < 900);
+    if (s.step === 'take') assert(s.deck.length > 0);
     const all = [...s.deck, ...s.hands.flat(), ...s.pile.map((p) => p.c), ...(s.open === null ? [] : [s.open])];
     assert.equal(new Set(all).size, 52); assert.equal(all.length, 52);
     const other = s.view((s.turn + 1) % n);

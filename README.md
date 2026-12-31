@@ -96,7 +96,8 @@ Losers pay 20, knocked-out players pay 40.
 
 **ស៊ីគូ** (`sikuthai.js`, the Thai style, ผสมสิบ): 5 cards each. On your turn take the top card of the deck or the card the
 previous player just threw, then throw one card. A pair adds up to 10 (A+9, 2+8, 3+7, 4+6, 5+5) or is two equal 10, J, Q or K.
-First to hold three pairs wins 20 from each player. If the deck runs out, nobody wins. No jokers or wild cards.
+First to hold three pairs wins 20 from each player. When the deck runs out, the older thrown cards are
+shuffled into a new deck. No jokers or wild cards.
 
 **ស៊ីគូខ្មែរ** (`siku.js`): the dealer (last winner) gets 6 cards, the others 5. Pairs go down first. A card is flipped from the
 deck, and the first person around the table with the same number must eat it, then throws one card. Cards nobody eats stay

@@ -1242,6 +1242,11 @@ const FX = {
       }
       sound('play', 1);
     }
+    if (S.shuffles > old.shuffles) {
+      sound('deal', 10);
+      flyIn([$('pile').querySelector('.card.back')], table);
+      float('🔀 សាប់បៀឡើងវិញ', 'say', table, { ms: 1800 });
+    }
     if (S.phase === 'over') {
       const w = S.players.findIndex((p) => p.place === 1);
       flip($('desk').querySelectorAll('.card'));
