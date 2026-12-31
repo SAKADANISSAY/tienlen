@@ -61,6 +61,10 @@ h1{font-size:44px;line-height:1.5;color:var(--gold);text-align:center}
 .card.red{color:var(--red)}
 .card em{font-style:normal;font-size:25px;line-height:1;align-self:flex-end}
 .card.up{transform:translateY(-10px);box-shadow:0 0 0 3px var(--gold)}
+#fx{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:8}
+#fx span{position:absolute;white-space:nowrap}
+#fx .say{background:var(--paper);color:var(--ink);border-radius:99px;padding:2px 14px;font-weight:700;font-size:15px}
+#fx .boom{font-size:40px;font-weight:700;color:var(--gold);text-shadow:0 3px 14px #000}
 #toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:var(--paper);color:var(--ink);border-radius:12px;padding:8px 18px;font-weight:600;z-index:9;width:max-content;max-width:90vw;text-align:center}
 @media(prefers-reduced-motion:reduce){.card{transition:none}}
 </style>
@@ -93,7 +97,7 @@ h1{font-size:44px;line-height:1.5;color:var(--gold);text-align:center}
   </section>
 
   <section id="play" class="screen" hidden style="gap:10px">
-    <div id="top"><span class="note" id="code2"></span><button id="leave2">ចាកចេញ</button></div>
+    <div id="top"><span class="note" id="code2"></span><button id="mute" style="margin-left:auto"></button><button id="leave2">ចាកចេញ</button></div>
     <div id="seats"></div>
     <div id="table"><div id="pile"></div><div id="status" aria-live="polite"></div></div>
     <div id="bar"><i></i></div>
@@ -104,6 +108,7 @@ h1{font-size:44px;line-height:1.5;color:var(--gold);text-align:center}
     </div>
   </section>
 </div>
+<div id="fx" aria-hidden="true"></div>
 <div id="toast" role="alert" hidden></div>
 
 <script>
@@ -119,6 +124,7 @@ const ERR = {
   too_low: 'បៀនេះស៊ីមិនបានទេ', must_lead: 'អ្នកត្រូវចុះបៀមុន',
 };
 let ws, S = null, ready = false, stop = false, sel = new Set(), bot = '', ends = 0, retry = 0, busy = false;
+let hold = false, holdT, ticked = 0;
 let want = null; // room to return to after a reconnect
 const q = new URLSearchParams(location.search);
 const invite = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || q.get('room');
@@ -141,6 +147,166 @@ function card(c, tag) {
 }
 [0, 21, 42, 51].forEach((c) => $('fan').append(card(c)));
 
+// ---------- Sound (made in code, no audio files) ----------
+let muted = false, AC = null, noiseBuf = null;
+try { muted = localStorage.getItem('muted') === '1'; } catch {}
+function unlock() {
+  if (muted) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state !== 'running') AC.resume();
+  } catch {}
+}
+addEventListener('pointerdown', unlock, true);
+addEventListener('click', unlock, true);
+const canPlay = () => !muted && AC && AC.state === 'running' && !document.hidden;
+function tone(freq, at, len, vol, type, to) {
+  const t = AC.currentTime + at, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type || 'sine';
+  o.frequency.setValueAtTime(freq, t);
+  if (to) o.frequency.exponentialRampToValueAtTime(to, t + len);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  o.connect(g).connect(AC.destination);
+  o.start(t); o.stop(t + len + 0.02);
+}
+function swish(at, len, freq, vol) {
+  if (!noiseBuf) {
+    noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  const t = AC.currentTime + at, n = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+  n.buffer = noiseBuf; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 0.8;
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  n.connect(f).connect(g).connect(AC.destination);
+  n.start(t, Math.random() * 0.5); n.stop(t + len + 0.02);
+}
+const SOUND = {
+  tap: () => swish(0, 0.03, 3200, 0.16),
+  deal: (n) => { for (let i = 0; i < n; i++) swish(i * 0.05, 0.05, 2300 + i * 50, 0.3); },
+  play: (n) => {
+    swish(0, 0.12, 1500, 0.22);
+    for (let i = 0; i < Math.min(n, 6); i++) swish(0.2 + i * 0.03, 0.06, 900, 0.7);
+    tone(150, 0.2, 0.1, 0.35, 'sine', 70);
+  },
+  pass: () => tone(330, 0, 0.16, 0.14, 'triangle', 220),
+  turn: () => { tone(660, 0.35, 0.16, 0.2); tone(880, 0.48, 0.26, 0.2); },
+  tick: () => tone(1100, 0, 0.05, 0.13, 'square'),
+  chop: () => {
+    swish(0.18, 0.5, 420, 1);
+    tone(170, 0.18, 0.6, 0.7, 'sine', 36);
+    [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.4 + i * 0.07, 0.25, 0.14, 'triangle'));
+  },
+  win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, 0.35 + i * 0.13, 0.32, 0.22, 'triangle')),
+  out: () => [523, 784].forEach((f, i) => tone(f, 0.35 + i * 0.13, 0.3, 0.2, 'triangle')),
+  last: () => [392, 330, 262].forEach((f, i) => tone(f, 0.35 + i * 0.2, 0.32, 0.18, 'triangle')),
+};
+const sound = (k, n) => { if (canPlay()) try { SOUND[k](n); } catch {} };
+function showMute() {
+  $('mute').textContent = muted ? '🔇' : '🔊';
+  $('mute').setAttribute('aria-label', muted ? 'បើកសំឡេង' : 'បិទសំឡេង');
+}
+$('mute').onclick = () => {
+  muted = !muted;
+  try { localStorage.setItem('muted', muted ? '1' : '0'); } catch {}
+  showMute(); unlock(); sound('tap');
+};
+showMute();
+
+// ---------- Animation ----------
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
+const move = (el, frames, o) => (calm.matches || !el.animate ? null : el.animate(frames, o));
+const mid = (b) => ({ x: b.left + b.width / 2, y: b.top + b.height / 2 });
+const seatEl = (i) => (i === S.me ? $('hand') : document.querySelector(`[data-seat="${i}"]`));
+const handBoxes = () => new Map([...$('hand').children].map((el) => [+el.dataset.c, el.getBoundingClientRect()]));
+
+// A short label or symbol that floats up from a point and disappears.
+function float(text, cls, p, o) {
+  if (calm.matches) return;
+  const el = document.createElement('span');
+  el.className = cls; el.textContent = text;
+  el.style.left = p.x + 'px'; el.style.top = p.y + 'px';
+  if (o && o.color) el.style.color = o.color;
+  $('fx').append(el);
+  const dx = (o && o.dx) || 0, dy = (o && o.dy) || -34, spin = (o && o.spin) || 0, at = 'translate(-50%,-50%) ';
+  const a = move(el, [
+    { transform: at + 'scale(.4)', opacity: 0 },
+    { transform: at + `translate(${dx * .5}px,${dy * .7}px) rotate(${spin * .5}deg) scale(1.1)`, opacity: 1, offset: .25 },
+    { transform: at + `translate(${dx * .8}px,${dy}px) rotate(${spin * .8}deg)`, opacity: 1, offset: .7 },
+    { transform: at + `translate(${dx}px,${dy + (o && o.fall || 0)}px) rotate(${spin}deg)`, opacity: 0 },
+  ], { duration: (o && o.ms) || 1000, delay: (o && o.delay) || 0, easing: 'ease-out', fill: 'both' });
+  if (a) a.onfinish = () => el.remove(); else el.remove();
+}
+
+// Compares the old and new state and plays what happened in between.
+function effects(old, was) {
+  if (!old || $('play').hidden) return;
+  const table = mid($('table').getBoundingClientRect());
+  if (old.phase !== 'playing') {
+    if (S.phase !== 'playing') return;
+    [...$('hand').children].forEach((el, i) => {
+      const c = mid(el.getBoundingClientRect());
+      move(el, [
+        { transform: `translate(${table.x - c.x}px,${table.y - c.y}px) rotate(-150deg) scale(.6)`, opacity: 0 },
+        { opacity: 1, offset: .3 },
+        { transform: 'none', opacity: 1 },
+      ], { duration: 340, delay: i * 50, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' });
+    });
+    sound('deal', S.hand.length);
+    if (S.turn === S.me) setTimeout(sound, 700, 'turn');
+    return;
+  }
+  const played = S.table.length > 0 && S.table.join() !== old.table.join();
+  if (played) {
+    const by = S.tableBy, src = seatEl(by), from = src && mid(src.getBoundingClientRect());
+    const chop = !old.free && old.table.length === 1 && old.table[0] >= 48 && S.table.length >= 4;
+    [...$('pile').children].forEach((el, i) => {
+      const to = mid(el.getBoundingClientRect());
+      const f = by === S.me && was.has(S.table[i]) ? mid(was.get(S.table[i])) : from;
+      if (!f) return;
+      move(el, [
+        { transform: `translate(${f.x - to.x}px,${f.y - to.y}px) rotate(${by === S.me ? 0 : -25}deg) scale(${by === S.me ? 1 : .5})` },
+        { transform: 'scale(1.18)', offset: .75 },
+        { transform: 'none' },
+      ], { duration: 320, delay: i * 25, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'backwards' });
+    });
+    if (chop) {
+      sound('chop'); buzz('success');
+      move($('table'), [0, -9, 8, -6, 5, -2, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 420, delay: 230 });
+      move($('table'), [{ borderColor: '#f0b94a', boxShadow: '0 0 40px #f0b94a' }, { boxShadow: '0 0 0 #f0b94a00' }], { duration: 900, delay: 230 });
+      float('💥 កាប់!', 'boom', { x: table.x, y: table.y - 40 }, { delay: 230, ms: 1400, dy: -50 });
+    } else sound('play', S.table.length);
+    // Cards left in my hand slide together.
+    if (by === S.me) for (const el of $('hand').children) {
+      const a = was.get(+el.dataset.c), b = el.getBoundingClientRect();
+      if (a && (a.left !== b.left || a.top !== b.top)) {
+        move(el, [{ transform: `translate(${a.left - b.left}px,${a.top - b.top}px)` }, { transform: 'none' }], { duration: 220, easing: 'ease-out' });
+      }
+    }
+  } else if (old.turn !== S.turn && old.turn !== null) {
+    const el = seatEl(old.turn);
+    if (el) float('រំលង', 'say', mid(el.getBoundingClientRect()));
+    sound('pass');
+  }
+  S.players.forEach((p, i) => {
+    if (!p.place || old.players[i].place) return;
+    const el = seatEl(i), at = el ? mid(el.getBoundingClientRect()) : table, end = p.place === S.players.length;
+    float((p.place === 1 ? '🏆 ' : '') + 'ទី ' + km(p.place), 'say', at, { delay: 300, ms: 1500 });
+    if (i !== S.me) return;
+    sound(p.place === 1 ? 'win' : end ? 'last' : 'out');
+    if (p.place === 1) for (let k = 0; k < 26; k++) {
+      float(SUITS[k % 4] + '\uFE0E', '', table, {
+        color: k % 4 > 1 ? '#ff7a70' : k % 3 ? '#f0b94a' : '#fff', dx: (Math.random() - .5) * innerWidth,
+        dy: -60 - Math.random() * 220, fall: 260, spin: (Math.random() - .5) * 700, delay: 250 + Math.random() * 400, ms: 1700,
+      });
+    }
+  });
+  if (S.turn === S.me && old.turn !== S.me) sound('turn');
+}
+
 let toastT;
 function toast(s) {
   $('toast').textContent = s; $('toast').hidden = false;
@@ -160,10 +326,15 @@ function connect() {
       ready = true; retry = 0; bot = m.bot; $('conn').textContent = '';
       if (want) send({ t: 'join', code: want, invite: true });
     } else if (m.t === 'state') {
-      const mine = S && S.phase === 'playing' && S.turn === S.me;
-      S = m; want = m.code; busy = false; ends = Date.now() + m.msLeft;
+      const old = S, was = handBoxes(), mine = S && S.phase === 'playing' && S.turn === S.me;
+      S = m;
+      clearTimeout(holdT);
+      // Keep the table on screen for a moment so everyone sees the last cards.
+      hold = m.phase === 'over' && !!old && (old.phase === 'playing' || hold);
+      if (hold) holdT = setTimeout(() => { hold = false; render(); }, 2200); want = m.code; busy = false; ends = Date.now() + m.msLeft;
       if (m.phase === 'playing' && m.turn === m.me && !mine) buzz('warning');
       render();
+      effects(old, was);
     } else if (m.t === 'left') {
       S = null; want = null; render();
     } else if (m.t === 'err') {
@@ -186,7 +357,7 @@ function connect() {
 const label = (c) => RANKS[c >> 2] + SUITS[c % 4];
 
 function render() {
-  const ph = S ? S.phase : 'home';
+  const ph = !S ? 'home' : hold ? 'playing' : S.phase;
   $('home').hidden = ph !== 'home';
   $('lobby').hidden = ph !== 'lobby' && ph !== 'over';
   $('play').hidden = ph !== 'playing';
@@ -224,6 +395,7 @@ function renderPlay() {
     const k = (S.me + i) % n, p = S.players[k];
     const d = document.createElement('div'), b = document.createElement('b'), s = document.createElement('span');
     d.className = 'seat' + (S.turn === k ? ' on' : '') + (p.passed || !p.online ? ' off' : '') + (p.place ? ' done' : '');
+    d.dataset.seat = k;
     b.textContent = p.name;
     s.textContent = p.place ? 'ទី ' + km(p.place) : !p.online ? 'ដាច់' : p.passed ? 'រំលង · ' + km(p.count) : 'បៀ ' + km(p.count);
     d.append(b, s); seats.push(d);
@@ -238,18 +410,19 @@ function renderPlay() {
 
   $('status').className = mine ? 'mine' : '';
   $('status').textContent = my.place ? 'អ្នកបានទី ' + km(my.place) + ' 🎉'
-    : mine ? (S.free ? 'វេនអ្នក ចុះបៀមុន' : 'វេនអ្នក') : 'វេន ' + S.players[S.turn].name;
+    : mine ? (S.free ? 'វេនអ្នក ចុះបៀមុន' : 'វេនអ្នក') : S.turn === null ? '' : 'វេន ' + S.players[S.turn].name;
 
   sel = new Set([...sel].filter((c) => S.hand.includes(c)));
   $('hand').replaceChildren(...S.hand.map((c) => {
     const el = card(c, 'button');
+    el.dataset.c = c;
     el.setAttribute('aria-label', label(c));
     el.setAttribute('aria-pressed', sel.has(c));
     el.classList.toggle('up', sel.has(c));
     el.onclick = () => {
       sel.has(c) ? sel.delete(c) : sel.add(c);
       el.classList.toggle('up', sel.has(c)); el.setAttribute('aria-pressed', sel.has(c));
-      buttons();
+      buttons(); sound('tap');
     };
     return el;
   }));
@@ -279,6 +452,11 @@ $('invite').onclick = () => {
   if (initData) tg.openTelegramLink(share); else window.open(share, '_blank');
 };
 setInterval(() => {
+  if (S && S.phase === 'playing' && S.turn === S.me) {
+    const left = Math.ceil((ends - Date.now()) / 1000);
+    if (left > 0 && left <= 5 && left !== ticked) sound('tick');
+    ticked = left;
+  }
   if (S && S.phase === 'playing') $('bar').firstChild.style.width = Math.max(0, Math.min(100, (ends - Date.now()) / S.turnMs * 100)) + '%';
 }, 200);
 setInterval(() => { if (ready && ws.readyState === 1) ws.send('{"t":"ping"}'); }, 25000);
