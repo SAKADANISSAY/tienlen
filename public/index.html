@@ -198,6 +198,9 @@ h1{font-size:44px;line-height:1.5;color:var(--gold);text-align:center}
 #people>button{flex:none;display:flex;align-items:center;gap:5px;background:var(--felt);border-radius:99px;padding:2px 10px 2px 3px;min-height:0;font-size:13px;color:var(--text)}
 #people .av{width:28px;height:28px;font-size:13px}
 @media(prefers-reduced-motion:reduce){#cup.shake{animation:none}}
+#away{background:var(--gold);color:var(--on);width:100%;flex:none;font-size:15px}
+#kick{width:100%;background:#c8322b;color:#fff}
+.x{min-height:36px!important;width:36px;padding:0;background:none;color:var(--soft)}
 #toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:var(--paper);color:var(--ink);border-radius:12px;padding:8px 18px;font-weight:600;z-index:9;width:max-content;max-width:90vw;text-align:center}
 @media(prefers-reduced-motion:reduce){.card{transition:none}}
 </style>
@@ -247,6 +250,7 @@ h1{font-size:44px;line-height:1.5;color:var(--gold);text-align:center}
     <div id="table"><div id="pile"></div><div id="status" aria-live="polite"></div><div id="feed"></div></div>
     <div id="board" hidden></div>
     <div id="bar"><i></i></div>
+    <button id="away" hidden>💤 កុំព្យូទ័រកំពុងលេងជំនួសអ្នក · ចុចដើម្បីលេងវិញ</button>
     <div id="hand"></div>
     <div class="row" id="acts">
       <button id="pass">រំលង</button>
@@ -268,6 +272,7 @@ h1{font-size:44px;line-height:1.5;color:var(--gold);text-align:center}
     <div id="stats"></div>
     <p class="note" id="themeTitle">ផ្ទៃខាងក្រោយដែលអ្នកចូលចិត្ត</p>
     <div id="themes"></div>
+    <button id="kick"></button>
     <button id="profClose" style="width:100%">បិទ</button>
   </div>
 </div>
@@ -389,8 +394,13 @@ function openProfile(p) {
     return d;
   }));
   $('themes').hidden = $('themeTitle').hidden = !mine;
+  $('kick').hidden = mine || !S || !S.isHost;
+  $('kick').textContent = '🚫 ដក ' + p.name + ' ចេញពីបន្ទប់';
+  $('kick').onclick = () => kick(p);
   $('prof').hidden = false;
 }
+const kick = (p) => ask('ដក ' + p.name + ' ចេញពីបន្ទប់?', () => { $('prof').hidden = true; send({ t: 'kick', key: p.key }); });
+const zz = (p) => (p.away ? '💤 ' : '') + p.name;
 $('profClose').onclick = () => { $('prof').hidden = true; };
 $('prof').onclick = (e) => { if (e.target === $('prof')) $('prof').hidden = true; };
 $('meBtn').onclick = $('meTop').onclick = $('themeBtn').onclick = () => openProfile(myself());
@@ -612,6 +622,10 @@ function connect() {
         if (m.players[m.me].place === 1) stats.wins++;
         save('stats', JSON.stringify(stats)); sendStats();
       }
+      if (old && m.isHost) {
+        const gone = m.players.find((p, i) => p.away && i !== m.me && old.players.some((o) => o.key === p.key && !o.away));
+        if (gone) toast('💤 ' + gone.name + ' មិនលេង · ចុចលើរូបគេដើម្បីដកចេញ');
+      }
       if (old && old.me >= 0 && m.me < 0) toast('អ្នកចេញទៅជួររង់ចាំវិញ');
       else if (old && old.me < 0 && m.me >= 0) toast('អ្នកបានចូលតុហើយ!');
       if (old && m.isHost && m.watchers.length > old.watchers.length && m.phase === old.phase) {
@@ -621,8 +635,8 @@ function connect() {
       $('msgs').replaceChildren(...m.items.map(msgEl)); $('feed').replaceChildren(); scrollChat();
     } else if (m.t === 'chat') {
       gotChat(m.item);
-    } else if (m.t === 'left' || m.t === 'closed') {
-      if (m.t === 'closed') { toast('បន្ទប់ត្រូវបានបិទ'); $('prof').hidden = $('sheet').hidden = true; }
+    } else if (m.t === 'left' || m.t === 'closed' || m.t === 'kicked') {
+      if (m.t !== 'left') { toast(m.t === 'closed' ? 'បន្ទប់ត្រូវបានបិទ' : 'ម្ចាស់បន្ទប់បានដកអ្នកចេញ'); $('prof').hidden = $('sheet').hidden = true; }
       clearTimeout(holdT); hold = false;
       S = null; want = null; openChat(false); render();
     } else if (m.t === 'err') {
@@ -706,11 +720,18 @@ function render() {
 function personRow(p, note, extra) {
   const d = document.createElement('div'), w = document.createElement('button'), b = document.createElement('b'), s = document.createElement('span');
   d.className = 'p'; w.className = 'who';
-  b.textContent = p.name; s.textContent = note;
+  b.textContent = zz(p); s.textContent = note;
   w.append(avatar(p, 'row'), b); w.onclick = () => openProfile(p);
   d.append(w, s);
   if (extra) d.append(extra);
   return d;
+}
+function kickButton(p) {
+  if (!S.isHost || p.bot || p.key === myself().key) return null;
+  const b = mk('button', 'x', '✕');
+  b.setAttribute('aria-label', 'ដក ' + p.name + ' ចេញ');
+  b.onclick = () => kick(p);
+  return b;
 }
 function lineRows() {
   return S.watchers.map((p, i) => {
@@ -767,7 +788,7 @@ function renderLobby(over) {
   renderPicker();
   const ps = over ? [...S.players].sort((a, b) => a.place - b.place) : S.players;
   $('list').replaceChildren(...ps.map((p) => personRow(p,
-    (over && S.kind === 'kate' ? (p.delta > 0 ? '+' : '−') + km(Math.abs(p.delta)) + ' · ' : over ? 'ទី ' + km(p.place) + ' · ' : p.host ? 'ម្ចាស់បន្ទប់ · ' : '') + (p.online ? '' : 'ដាច់ · ') + 'ឈ្នះ ' + km(p.wins))));
+    (over && S.kind === 'kate' ? (p.delta > 0 ? '+' : '−') + km(Math.abs(p.delta)) + ' · ' : over ? 'ទី ' + km(p.place) + ' · ' : p.host ? 'ម្ចាស់បន្ទប់ · ' : '') + (p.online ? '' : 'ដាច់ · ') + 'ឈ្នះ ' + km(p.wins), kickButton(p))));
 
   const line = S.watchers;
   $('line').hidden = $('viewers').hidden = !line.length;
@@ -795,6 +816,7 @@ function renderPlay() {
   $('seats').hidden = $('table').hidden = auto;
   $('hand').hidden = $('acts').hidden = auto || watch;
   $('chatBtn2').hidden = watch;
+  $('away').hidden = !my.away;
   $('hand').className = S.kind === 'kate' ? 'six' : '';
   if (!$('sheet').hidden) $('line2').replaceChildren(...lineRows());
   if (S.kind === 'pok') renderPok(); else if (S.kind === 'klok') renderKlok(); else renderCards();
@@ -810,7 +832,7 @@ function renderCards() {
     d.onclick = () => openProfile(p);
     d.className = 'seat' + (S.turn === k ? ' on' : '') + (p.passed || !p.online ? ' off' : '') + (p.place ? ' done' : '');
     d.dataset.seat = k;
-    b.textContent = p.name;
+    b.textContent = zz(p);
     if (kate) {
       const out = S.out.includes(k);
       if (out) d.classList.add('off');
@@ -918,7 +940,7 @@ function renderPok() {
     if (i === S.me || i === bankSeat) return;
     const h = S.hands[i], b = mk('button', 'tile' + (p.waiting ? ' on' : ''));
     b.onclick = () => openProfile(p);
-    b.append(avatar(p, 'tile'), mk('b', '', p.name));
+    b.append(avatar(p, 'tile'), mk('b', '', zz(p)));
     if (h.cards.length) b.append(cardsOf(h, 'mini', i));
     if (over && S.bets[i] > 0) b.append(mk('small', '', pokLabel(h)), signed(p.delta));
     else b.append(mk('small', '', S.bets[i] === null ? '…' : S.bets[i] ? (h.name ? pokLabel(h) : 'ដាក់ ' + km(S.bets[i])) : 'សម្រាក'));
@@ -999,7 +1021,7 @@ function renderKlok() {
   if (S.bankSeat < 0) { const b = mk('button', '', '👑 មេ'); b.prepend(avatar({ key: 'house', name: 'មេ', bot: true }, 'kk')); people.append(b); }
   S.players.forEach((p, i) => {
     const b = mk('button');
-    b.append(avatar(p, 'kk'), (i === S.bankSeat ? '👑 ' : '') + p.name + (!over && !p.waiting && i !== S.bankSeat ? ' ✓' : ''));
+    b.append(avatar(p, 'kk'), (i === S.bankSeat ? '👑 ' : '') + zz(p) + (!over && !p.waiting && i !== S.bankSeat ? ' ✓' : ''));
     if (open) b.append(signed(p.delta));
     b.onclick = () => openProfile(p);
     people.append(b);
@@ -1134,6 +1156,7 @@ $('code2').onclick = () => {
   if (!S || !S.watchers.length) return;
   $('line2').replaceChildren(...lineRows()); $('sheet').hidden = false;
 };
+$('away').onclick = () => send({ t: 'back' });
 $('sheetClose').onclick = () => { $('sheet').hidden = true; };
 $('sheet').onclick = (e) => { if (e.target === $('sheet')) $('sheet').hidden = true; };
 $('leave1').onclick = () => send({ t: 'leave' });

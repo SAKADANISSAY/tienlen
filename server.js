@@ -17,6 +17,7 @@ const GAMES = {
   klok: { Play: Klok, max: 8, auto: true, pause: 9 },
 };
 const START_POINTS = 1000; // free points, worth nothing outside the game
+const MISSED_TURNS = 2;    // after this many missed turns in a row the computer plays for you
 const REFILL_POINTS = 500; // given to anyone who runs out
 
 const PORT = process.env.PORT || 3000;
@@ -157,7 +158,7 @@ function cleanStats(s) {
 const newPerson = (o) => ({
   key: crypto.randomBytes(6).toString('hex'), // public id, so Telegram ids are never sent to others
   photo: '', stats: null, ws: null, bot: false, gone: false, ok: false, wins: 0,
-  points: START_POINTS, delta: 0, ...o,
+  points: START_POINTS, delta: 0, missed: 0, away: false, ...o,
 });
 
 // ---------- Rooms (kept in memory) ----------
@@ -177,6 +178,7 @@ class Room {
     this.players = [];  // people and computer players at the table, see newPerson()
     this.watchers = []; // people waiting in line; ok = the host lets them play
     this.hostId = null;
+    this.kicked = new Set(); // these people need the host's permission to sit again
     this.kind = 'tienlen';
     this.banker = 'house'; // or 'rotate': players take turns
     this.bankerId = null;
@@ -193,10 +195,11 @@ class Room {
   }
   get max() { return GAMES[this.kind].max; }
   get playing() { return !!this.game && !this.game.over; }
-  // The room creator. If they are offline, someone else hosts until they return.
+  // The room creator. If they are offline or away, someone else hosts until they return.
   host() {
     const on = (p) => p.ws && !p.bot;
-    return this.players.find((p) => on(p) && p.id === this.hostId) || this.players.find(on) ||
+    const here = (p) => on(p) && !p.away;
+    return this.players.find((p) => here(p) && p.id === this.hostId) || this.players.find(here) || this.players.find(on) ||
       this.watchers.find(on) || this.players.find((p) => !p.bot);
   }
   person(ws) { return this.players.find((p) => p.ws === ws) || this.watchers.find((p) => p.ws === ws); }
@@ -223,6 +226,29 @@ class Room {
     }
   }
 
+  // Removes a player or viewer. During a round the computer finishes their hand.
+  kick(key) {
+    const p = [...this.players, ...this.watchers].find((x) => x.key === key);
+    if (!p || p.bot || p === this.host()) return null;
+    this.kicked.add(p.id);
+    const ws = p.ws;
+    p.ws = null;
+    p.id = 'gone' + p.key; // coming back does not return them to this seat
+    if (ws) { ws.room = null; send(ws, { t: 'kicked' }); }
+    this.remove(p);
+    return null;
+  }
+
+  // They tapped "I'm back" or played a card.
+  back(p) {
+    if (!p) return;
+    p.missed = 0;
+    if (!p.away) return;
+    p.away = false;
+    if (this.playing) this.schedule();
+    this.sync();
+  }
+
   allow(key, ok) {
     const w = this.watchers.find((x) => x.key === key);
     if (!w) return null;
@@ -236,10 +262,11 @@ class Room {
     let p = [...this.players, ...this.watchers].find((x) => x.id === user.id);
     if (p) {
       if (p.ws && p.ws !== ws) p.ws.close(4001, 'replaced');
-      p.bot = p.gone = false; // back after leaving mid-game
+      p.bot = p.gone = p.away = false; // back after leaving mid-game
+      p.missed = 0;
     } else {
       p = newPerson({ id: user.id });
-      if (!this.game && this.players.length < this.max) this.players.push(p);
+      if (!this.game && this.players.length < this.max && !this.kicked.has(p.id)) this.players.push(p);
       else if (this.watchers.length < MAX_WATCHERS) this.watchers.push(p);
       else return 'full';
       if (!this.hostId) this.hostId = p.id;
@@ -256,6 +283,10 @@ class Room {
     ws.room = null;
     if (!p) return;
     p.ws = null;
+    this.remove(p);
+  }
+
+  remove(p) {
     if (this.watchers.includes(p)) this.watchers = this.watchers.filter((x) => x !== p);
     else if (this.game && (this.playing || GAMES[this.kind].auto)) {
       p.bot = p.gone = true; // the computer finishes this round
@@ -378,9 +409,12 @@ class Room {
 
   act(seat, m) {
     if (!this.playing || seat < 0) return 'not_your_turn';
+    const p = this.players[seat];
+    if (p.away) this.back(p);
     const err = this.game.move(seat, m);
     if (err) return err;
-    if (!this.players[seat].bot) this.touched = true;
+    p.missed = 0;
+    this.touched = true;
     this.after();
     return null;
   }
@@ -434,9 +468,25 @@ class Room {
       }, spec.auto ? 350 : 1200);
       return;
     }
+    // Someone who stopped playing: the computer plays for them until they come back.
+    const away = waiting.find((i) => this.players[i].away);
+    if (away !== undefined) {
+      this.timer = setTimeout(() => {
+        if (g.move(away, g.idle(away))) g.auto();
+        this.after();
+      }, spec.auto ? 300 : 900);
+      return;
+    }
     // Do not wait long for people who are disconnected.
     if (!waiting.some((i) => this.players[i].ws)) this.deadline = Math.min(this.deadline, Date.now() + 10000);
-    this.timer = setTimeout(() => { g.auto(); this.after(); }, Math.max(0, this.deadline - Date.now()));
+    this.timer = setTimeout(() => {
+      for (const i of waiting) {
+        const p = this.players[i];
+        if (!p.bot && ++p.missed >= MISSED_TURNS) p.away = true;
+      }
+      g.auto();
+      this.after();
+    }, Math.max(0, this.deadline - Date.now()));
   }
 
   say(ws, text) {
@@ -465,7 +515,7 @@ class Room {
         key: x.key, name: x.name, photo: x.photo, stats: x.stats, online: !!x.ws, ok: x.ok, wins: x.wins,
       })),
       players: this.players.map((x, i) => ({
-        key: x.key, name: x.name, photo: x.photo, stats: x.stats, bot: x.bot, online: x.bot || !!x.ws,
+        key: x.key, name: x.name, photo: x.photo, stats: x.stats, bot: x.bot, online: x.bot || !!x.ws, away: x.away && !x.bot,
         wins: x.wins, host: x === host, points: x.points, delta: x.delta,
         count: g ? g.count(i) : 0,
         waiting: g ? g.waiting(i) : false,
@@ -571,6 +621,8 @@ function handle(ws, m) {
     case 'addbot': return isHost ? room.addBot() : 'host_only';
     case 'allow': return isHost ? room.allow(m.key, m.ok) : 'host_only';
     case 'removebot': return isHost ? room.removeBot() : 'host_only';
+    case 'kick': return isHost ? room.kick(m.key) : 'host_only';
+    case 'back': room.back(room.person(ws)); return null;
     case 'setup': return isHost ? room.setup(m.kind, m.banker) : 'host_only';
     case 'stop': return isHost ? room.stop() : 'host_only';
     case 'play': case 'pass': case 'card': case 'bet': case 'clear': case 'ready': case 'draw': case 'stay':

@@ -87,6 +87,7 @@ class Game {
     return err;
   }
   auto() { this.move(this.turn, this.last ? { t: 'pass' } : { t: 'play', cards: [this.hands[this.turn][0]] }); }
+  idle(seat) { return this.bot(seat); } // played for someone who is away
   bot(seat) {
     const cards = this.botMove(seat);
     return cards ? { t: 'play', cards } : { t: 'pass' };

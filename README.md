@@ -62,6 +62,14 @@ Add the bot to your group and send `/play`. Everyone taps the button to join the
   sent `/play` can close a room while people are in it.
 - A room also closes by itself about 10 minutes after everyone leaves.
 
+## Slow or missing players
+
+- After 2 missed turns in a row a player is marked 💤 and the computer plays for them right away, so nobody waits.
+  In ប៉ក់ក្តាំង and ខ្លាឃ្លោក they sit out without losing points. One tap brings them back.
+- The host can remove anyone: tap their picture, or ✕ in the room. During a round the computer finishes their hand.
+  A removed person can only sit down again if the host allows it.
+- If the host is away, the next active player hosts until they return.
+
 ## Profiles
 
 Photo and name come from Telegram (the photo only if the person's privacy settings allow it).

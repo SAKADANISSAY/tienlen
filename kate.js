@@ -104,6 +104,7 @@ class Kate {
   weakest(seat) { return [...this.hands[seat]].sort((a, b) => power(a) - power(b))[0]; }
   auto() { this.move(this.turn, { t: 'card', card: this.weakest(this.turn), up: false }); }
 
+  idle(seat) { return this.bot(seat); } // played for someone who is away
   bot(seat) {
     const hand = [...this.hands[seat]].sort((a, b) => power(a) - power(b));
     const card = (c, up) => ({ t: 'card', card: c, up });

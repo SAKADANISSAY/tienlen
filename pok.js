@@ -125,6 +125,8 @@ class Pok {
     else { this.settle(); return; }
     this.advance();
   }
+  // Someone who is away never bets.
+  idle() { return this.phase === 'bet' ? { t: 'bet', amount: 0 } : { t: 'stay' }; }
   bot(seat) {
     if (this.phase === 'bet') return { t: 'bet', amount: this.wallet[seat] >= 50 && seat % 2 ? 50 : 10 };
     return { t: total(this.hands[seat]) <= 4 ? 'draw' : 'stay' };

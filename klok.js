@@ -51,6 +51,7 @@ class Klok {
   }
 
   auto() { this.roll(); }
+  idle() { return { t: 'ready' }; } // someone who is away places no more bets
   bot(seat) {
     const amount = KLOK.chips[this.randomInt(2)];
     if (this.bets[seat].filter(Boolean).length < 2 && this.sum(seat) + amount <= this.wallet[seat]) {
