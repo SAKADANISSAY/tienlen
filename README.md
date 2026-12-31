@@ -45,6 +45,13 @@ Add the bot to your group and send `/play`. Everyone taps the button to join the
 - Rooms and win counts are kept in memory, so they reset when the server sleeps or restarts.
 - On another host, set `BOT_TOKEN` and `PUBLIC_URL` (the https address). Run only one copy of the server.
 
+## Viewers and comments
+
+- When the table is full or a game is running, new people join as viewers (up to 10) and wait in line.
+- Viewers see the table and card counts, never anyone's hand.
+- At the next game, the first in line takes a free seat, or a computer player's seat.
+- Players and viewers can comment. The last 40 comments are kept while the room is open.
+
 ## Rules in this version
 
 - 3 is lowest and 2 is highest. Suits: spade < club < diamond < heart.

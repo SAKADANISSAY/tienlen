@@ -61,6 +61,26 @@ h1{font-size:44px;line-height:1.5;color:var(--gold);text-align:center}
 .card.red{color:var(--red)}
 .card em{font-style:normal;font-size:25px;line-height:1;align-self:flex-end}
 .card.up{transform:translateY(-10px);box-shadow:0 0 0 3px var(--gold)}
+#seats.watch{display:grid;grid-template-columns:1fr 1fr}
+#seats.watch .seat{max-width:none;padding:3px 8px}
+#table{position:relative}
+#feed{position:absolute;left:10px;right:10px;bottom:8px;display:flex;flex-direction:column;gap:4px;align-items:flex-start;pointer-events:none}
+#feed p{max-width:100%;background:#0e2d2bd9;border-radius:12px;padding:1px 12px;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.msg b,#feed b{color:var(--gold);margin-right:6px}
+#chat{display:flex;flex-direction:column;gap:8px;background:var(--felt)}
+#chat.sheet{position:fixed;top:0;left:0;right:0;max-width:560px;margin:auto;height:min(380px,60vh);padding:12px;border-radius:0 0 20px 20px;box-shadow:0 10px 40px #000a;z-index:7}
+#chat.inline{flex:1.1;min-height:190px;border-radius:16px;padding:10px 12px}
+#chat.inline #chatTop{display:none}
+#chatTop{display:flex;justify-content:space-between;align-items:center;font-weight:700}
+#chatTop button{min-height:40px;padding:2px 14px;background:none}
+#msgs{flex:1;overflow-y:auto;overscroll-behavior:contain;min-height:0}
+.msg{overflow-wrap:anywhere;line-height:1.6}
+#quick{display:flex;gap:6px}
+#quick button{flex:1;padding:0;font-size:20px;min-height:40px}
+#chatForm{display:flex;gap:8px}
+#chatForm input{flex:1;min-width:0;background:var(--deep);border:2px solid var(--line);border-radius:12px;padding:6px 12px;user-select:text;-webkit-user-select:text}
+.chatBtn{position:relative}
+.chatBtn.new::after{content:"";position:absolute;top:7px;right:7px;width:10px;height:10px;border-radius:9px;background:var(--red)}
 #fx{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:8}
 #fx span{position:absolute;white-space:nowrap}
 #fx .say{background:var(--paper);color:var(--ink);border-radius:99px;padding:2px 14px;font-weight:700;font-size:15px}
@@ -86,7 +106,11 @@ h1{font-size:44px;line-height:1.5;color:var(--gold);text-align:center}
     <p class="note" id="lobbyTitle"></p>
     <div class="code" id="code"></div>
     <div class="list" id="list"></div>
-    <button id="invite">អញ្ជើញមិត្តភក្តិ</button>
+    <p class="note" id="viewers"></p>
+    <div class="row">
+      <button id="invite">អញ្ជើញមិត្តភក្តិ</button>
+      <button class="chatBtn">💬 មតិ</button>
+    </div>
     <div class="row" id="bots">
       <button id="addbot">បន្ថែមកុំព្យូទ័រ</button>
       <button id="removebot">ដកកុំព្យូទ័រ</button>
@@ -97,16 +121,25 @@ h1{font-size:44px;line-height:1.5;color:var(--gold);text-align:center}
   </section>
 
   <section id="play" class="screen" hidden style="gap:10px">
-    <div id="top"><span class="note" id="code2"></span><button id="mute" style="margin-left:auto"></button><button id="leave2">ចាកចេញ</button></div>
+    <div id="top"><span class="note" id="code2"></span><button class="chatBtn" id="chatBtn2" style="margin-left:auto" aria-label="មតិ">💬</button><button id="mute"></button><button id="leave2">ចាកចេញ</button></div>
     <div id="seats"></div>
-    <div id="table"><div id="pile"></div><div id="status" aria-live="polite"></div></div>
+    <div id="table"><div id="pile"></div><div id="status" aria-live="polite"></div><div id="feed"></div></div>
     <div id="bar"><i></i></div>
     <div id="hand"></div>
-    <div class="row">
+    <div class="row" id="acts">
       <button id="pass">រំលង</button>
       <button class="main" id="put">ចុះបៀ</button>
     </div>
   </section>
+</div>
+<div id="chat" class="sheet" hidden>
+  <div id="chatTop"><span>មតិ</span><button id="chatClose" aria-label="បិទ">✕</button></div>
+  <div id="msgs"></div>
+  <div id="quick"></div>
+  <form id="chatForm">
+    <input id="chatIn" maxlength="100" autocomplete="off" enterkeyhint="send" placeholder="សរសេរមតិ…" aria-label="សរសេរមតិ">
+    <button class="main">ផ្ញើ</button>
+  </form>
 </div>
 <div id="fx" aria-hidden="true"></div>
 <div id="toast" role="alert" hidden></div>
@@ -121,7 +154,7 @@ const ERR = {
   auth: 'សូមបើកហ្គេមនេះក្នុង Telegram', no_room: 'រកមិនឃើញបន្ទប់', full: 'បន្ទប់ពេញហើយ',
   in_progress: 'ហ្គេមកំពុងលេង សូមរង់ចាំ', need_players: 'ត្រូវការអ្នកលេងយ៉ាងតិច ២ នាក់',
   host_only: 'សម្រាប់តែម្ចាស់បន្ទប់', not_your_turn: 'មិនទាន់ដល់វេនអ្នកទេ', invalid: 'បៀមិនត្រឹមត្រូវ',
-  too_low: 'បៀនេះស៊ីមិនបានទេ', must_lead: 'អ្នកត្រូវចុះបៀមុន',
+  slow: 'យឺតៗបន្តិច', too_low: 'បៀនេះស៊ីមិនបានទេ', must_lead: 'អ្នកត្រូវចុះបៀមុន',
 };
 let ws, S = null, ready = false, stop = false, sel = new Set(), bot = '', ends = 0, retry = 0, busy = false;
 let hold = false, holdT, ticked = 0;
@@ -185,6 +218,7 @@ function swish(at, len, freq, vol) {
   n.start(t, Math.random() * 0.5); n.stop(t + len + 0.02);
 }
 const SOUND = {
+  msg: () => { tone(740, 0, 0.07, 0.1); tone(990, 0.06, 0.1, 0.1); },
   tap: () => swish(0, 0.03, 3200, 0.16),
   deal: (n) => { for (let i = 0; i < n; i++) swish(i * 0.05, 0.05, 2300 + i * 50, 0.3); },
   play: (n) => {
@@ -255,7 +289,7 @@ function effects(old, was) {
         { transform: 'none', opacity: 1 },
       ], { duration: 340, delay: i * 50, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' });
     });
-    sound('deal', S.hand.length);
+    sound('deal', 13);
     if (S.turn === S.me) setTimeout(sound, 700, 'turn');
     return;
   }
@@ -335,8 +369,12 @@ function connect() {
       if (m.phase === 'playing' && m.turn === m.me && !mine) buzz('warning');
       render();
       effects(old, was);
+    } else if (m.t === 'chats') {
+      $('msgs').replaceChildren(...m.items.map(msgEl)); $('feed').replaceChildren(); scrollChat();
+    } else if (m.t === 'chat') {
+      gotChat(m.item);
     } else if (m.t === 'left') {
-      S = null; want = null; render();
+      S = null; want = null; openChat(false); render();
     } else if (m.t === 'err') {
       busy = false; buzz('error');
       if (m.code === 'auth') { stop = true; $('conn').textContent = ERR.auth; }
@@ -354,6 +392,53 @@ function connect() {
     setTimeout(connect, Math.min(8000, 800 * 2 ** retry++));
   };
 }
+
+// ---------- Comments ----------
+function msgEl(it) {
+  const p = document.createElement('p'), b = document.createElement('b');
+  p.className = 'msg';
+  b.textContent = (it.watcher ? '👀 ' : '') + it.from;
+  p.append(b, it.text);
+  return p;
+}
+const scrollChat = () => { $('msgs').scrollTop = 1e6; };
+const unread = (on) => document.querySelectorAll('.chatBtn').forEach((b) => b.classList.toggle('new', on));
+function gotChat(it) {
+  $('msgs').append(msgEl(it));
+  while ($('msgs').children.length > 40) $('msgs').firstChild.remove();
+  scrollChat(); sound('msg');
+  if (!$('chat').hidden) return;
+  unread(true);
+  const el = msgEl(it);
+  $('feed').append(el);
+  while ($('feed').children.length > 3) $('feed').firstChild.remove();
+  setTimeout(() => el.remove(), 7000);
+}
+function openChat(on) {
+  $('chat').hidden = !on;
+  if (on) { unread(false); $('feed').replaceChildren(); scrollChat(); } else $('chatIn').blur();
+}
+// Viewers have the comments open under the table. Players open them from the 💬 button.
+function placeChat(inline) {
+  const box = $('chat'), was = box.className === 'inline';
+  if (was === inline) return;
+  box.className = inline ? 'inline' : 'sheet';
+  (inline ? $('play') : document.body).append(box);
+  openChat(inline);
+}
+document.querySelectorAll('.chatBtn').forEach((b) => { b.onclick = () => openChat($('chat').hidden); });
+$('chatClose').onclick = () => openChat(false);
+$('chatForm').onsubmit = (e) => {
+  e.preventDefault();
+  const text = $('chatIn').value.trim();
+  if (text && ready) { send({ t: 'chat', text }); $('chatIn').value = ''; }
+};
+$('quick').append(...['👏', '😂', '😭', '🔥', '😡', '👍'].map((x) => {
+  const b = document.createElement('button');
+  b.textContent = x; b.onclick = () => send({ t: 'chat', text: x });
+  return b;
+}));
+
 const label = (c) => RANKS[c >> 2] + SUITS[c % 4];
 
 function render() {
@@ -361,6 +446,7 @@ function render() {
   $('home').hidden = ph !== 'home';
   $('lobby').hidden = ph !== 'lobby' && ph !== 'over';
   $('play').hidden = ph !== 'playing';
+  placeChat(ph === 'playing' && S.me < 0);
   if (!S) return;
   if (ph === 'playing') renderPlay(); else { sel.clear(); renderLobby(ph === 'over'); }
 }
@@ -378,20 +464,24 @@ function renderLobby(over) {
     return d;
   }));
   const n = S.players.length;
-  $('invite').hidden = n > 3;
+  const w = S.watchers;
+  $('viewers').hidden = !w.length;
+  $('viewers').textContent = S.queue ? '👀 អ្នកនៅជួររង់ចាំទី ' + km(S.queue) : '👀 អ្នករង់ចាំ៖ ' + w.join(', ');
   $('bots').hidden = !S.isHost;
   $('addbot').disabled = n > 3;
   $('removebot').disabled = !S.players.some((p) => p.bot);
-  $('start').hidden = !S.isHost; $('start').disabled = n < 2;
+  $('start').hidden = !S.isHost; $('start').disabled = n + w.length < 2;
   $('start').textContent = over ? 'លេងម្តងទៀត' : 'ចាប់ផ្តើមលេង';
   $('waitHost').hidden = S.isHost;
 }
 
 function renderPlay() {
-  const n = S.players.length, mine = S.turn === S.me, my = S.players[S.me];
-  $('code2').textContent = S.code;
+  const n = S.players.length, watch = S.me < 0, mine = S.turn === S.me, my = S.players[S.me] || {};
+  $('code2').textContent = S.code + (S.watchers.length ? '  👀 ' + km(S.watchers.length) : '');
+  $('hand').hidden = $('acts').hidden = $('chatBtn2').hidden = watch;
+  $('seats').className = watch ? 'watch' : '';
   const seats = [];
-  for (let i = 1; i < n; i++) {
+  for (let i = 1; i < n + (watch ? 1 : 0); i++) {
     const k = (S.me + i) % n, p = S.players[k];
     const d = document.createElement('div'), b = document.createElement('b'), s = document.createElement('span');
     d.className = 'seat' + (S.turn === k ? ' on' : '') + (p.passed || !p.online ? ' off' : '') + (p.place ? ' done' : '');
@@ -411,6 +501,8 @@ function renderPlay() {
   $('status').className = mine ? 'mine' : '';
   $('status').textContent = my.place ? 'អ្នកបានទី ' + km(my.place) + ' 🎉'
     : mine ? (S.free ? 'វេនអ្នក ចុះបៀមុន' : 'វេនអ្នក') : S.turn === null ? '' : 'វេន ' + S.players[S.turn].name;
+
+  if (watch) $('status').textContent += (S.turn === null ? '' : ' · ') + 'អ្នកនៅជួរទី ' + km(S.queue);
 
   sel = new Set([...sel].filter((c) => S.hand.includes(c)));
   $('hand').replaceChildren(...S.hand.map((c) => {

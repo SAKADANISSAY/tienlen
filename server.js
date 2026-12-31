@@ -69,6 +69,7 @@ function verifyInitData(initData) {
     return { id: 'tg' + u.id, name: cleanName(u.first_name) };
   } catch { return null; }
 }
+const MAX_WATCHERS = 10;
 const cleanName = (s) => [...String(s || '').trim()].slice(0, 20).join('') || '?';
 
 // ---------- Rooms (kept in memory) ----------
@@ -85,7 +86,9 @@ function newCode() {
 class Room {
   constructor(code) {
     this.code = code;
-    this.players = []; // { id, name, ws, bot, wins }
+    this.players = []; // { id, name, ws, bot, gone, wins }
+    this.watchers = []; // { id, name, ws } in waiting order
+    this.chat = [];
     this.game = null;
     this.lastWinner = null;
     this.timer = null;
@@ -93,21 +96,40 @@ class Room {
     this.emptySince = Date.now();
   }
   get playing() { return !!this.game && !this.game.over; }
-  host() { return this.players.find((p) => !p.bot && p.ws) || this.players.find((p) => !p.bot); }
+  host() {
+    return this.players.find((p) => !p.bot && p.ws) || this.watchers[0] || this.players.find((p) => !p.bot);
+  }
+  person(ws) { return this.players.find((p) => p.ws === ws) || this.watchers.find((p) => p.ws === ws); }
+
+  // Between games: waiting viewers take free seats first, then computer players' seats.
+  fillSeats() {
+    if (this.playing) return;
+    while (this.watchers.length) {
+      let i = this.players.length;
+      if (i >= 4) i = this.players.map((p) => p.bot).lastIndexOf(true);
+      if (i < 0) return;
+      const { id, name, ws } = this.watchers.shift();
+      this.players[i] = { id, name, ws, bot: false, gone: false, wins: 0 };
+      this.game = null;
+    }
+  }
 
   join(user, ws) {
     let p = this.players.find((x) => x.id === user.id);
     if (p) {
       if (p.ws && p.ws !== ws) p.ws.close(4001, 'replaced');
       p.ws = ws;
-      p.bot = false; // back after leaving mid-game
+      p.bot = p.gone = false; // back after leaving mid-game
+    } else if ((p = this.watchers.find((x) => x.id === user.id))) {
+      if (p.ws !== ws) p.ws.close(4001, 'replaced');
+      p.ws = ws;
     } else {
-      if (this.playing) return 'in_progress';
-      if (this.players.length >= 4) return 'full';
-      this.game = null;
-      this.players.push({ id: user.id, name: user.name, ws, bot: false, wins: 0 });
+      if (this.watchers.length >= MAX_WATCHERS) return 'full';
+      this.watchers.push({ id: user.id, name: user.name, ws });
+      if (!this.game) this.fillSeats(); // while results are showing, wait for the next game
     }
     ws.room = this;
+    send(ws, { t: 'chats', items: this.chat });
     this.sync();
     return null;
   }
@@ -115,17 +137,21 @@ class Room {
   leave(ws) {
     const p = this.players.find((x) => x.ws === ws);
     ws.room = null;
-    if (!p) return;
+    if (!p) {
+      this.watchers = this.watchers.filter((x) => x.ws !== ws);
+      this.sync();
+      return;
+    }
     p.ws = null;
-    if (this.playing) p.bot = true; // the computer finishes this hand
-    else { this.players = this.players.filter((x) => x !== p); this.game = null; }
+    if (this.playing) p.bot = p.gone = true; // the computer finishes this hand
+    else { this.players = this.players.filter((x) => x !== p); this.game = null; this.fillSeats(); }
     if (this.playing) this.schedule();
     this.sync();
   }
 
   dropped(ws) {
     const p = this.players.find((x) => x.ws === ws);
-    if (!p) return;
+    if (!p) { this.leave(ws); return; }
     p.ws = null; // the seat is kept so they can reconnect
     if (this.playing) this.schedule();
     this.sync();
@@ -135,6 +161,8 @@ class Room {
     if (this.playing) return 'in_progress';
     if (this.players.length >= 4) return 'full';
     this.game = null;
+    this.fillSeats();
+    if (this.players.length >= 4) { this.sync(); return null; }
     const n = this.players.filter((p) => p.bot).length + 1;
     this.players.push({ id: 'bot' + crypto.randomUUID(), name: '🤖 ' + n, ws: null, bot: true, wins: 0 });
     this.sync();
@@ -144,14 +172,15 @@ class Room {
   removeBot() {
     if (this.playing) return 'in_progress';
     const i = this.players.map((p) => p.bot).lastIndexOf(true);
-    if (i >= 0) { this.players.splice(i, 1); this.game = null; this.sync(); }
+    if (i >= 0) { this.players.splice(i, 1); this.game = null; this.fillSeats(); this.sync(); }
     return null;
   }
 
   start() {
     if (this.playing) return 'in_progress';
-    // People who disconnected between games lose their seat.
-    this.players = this.players.filter((p) => p.bot || p.ws);
+    // People who left or disconnected lose their seat, and waiting viewers come in.
+    this.players = this.players.filter((p) => !p.gone && (p.bot || p.ws));
+    this.fillSeats();
     if (this.players.length < 2) { this.game = null; this.sync(); return 'need_players'; }
     const w = RULES.winnerStartsNext ? this.players.findIndex((p) => p.id === this.lastWinner) : -1;
     this.game = new Game(this.players.length, (n) => crypto.randomInt(n), w < 0 ? null : w);
@@ -190,23 +219,38 @@ class Room {
     }, ms);
   }
 
+  say(ws, text) {
+    const p = this.person(ws);
+    text = [...String(text || '').replace(/\s+/g, ' ').trim()].slice(0, 100).join('');
+    if (!p || !text) return null;
+    if (Date.now() - (ws.lastSaid || 0) < 700) return 'slow';
+    ws.lastSaid = Date.now();
+    const item = { from: p.name, text, watcher: this.watchers.includes(p) };
+    this.chat.push(item);
+    if (this.chat.length > 40) this.chat.shift();
+    for (const x of [...this.players, ...this.watchers]) if (x.ws) send(x.ws, { t: 'chat', item });
+    return null;
+  }
+
   view(p) {
     const g = this.game;
     const me = this.players.indexOf(p);
     const host = this.host();
     return {
       t: 'state', code: this.code, phase: !g ? 'lobby' : g.over ? 'over' : 'playing',
-      me, isHost: host === p,
+      me, isHost: host === p, // me is -1 for viewers
+      queue: this.watchers.indexOf(p) + 1,
+      watchers: this.watchers.map((x) => x.name),
       players: this.players.map((x, i) => ({
         name: x.name, bot: x.bot, online: x.bot || !!x.ws, wins: x.wins, host: x === host,
         count: g ? g.hands[i].length : 0,
         passed: g ? g.passed.has(i) : false,
         place: g ? g.finished.indexOf(i) + 1 : 0,
       })),
-      hand: g ? g.hands[me] : [],
+      hand: g && me >= 0 ? g.hands[me] : [],
       turn: g ? g.turn : null,
       free: g ? !g.last : false,
-      mustInclude: g ? g.mustInclude : null,
+      mustInclude: g && me >= 0 ? g.mustInclude : null,
       table: g ? g.table : [], tableBy: g ? g.tableBy : null,
       msLeft: this.playing ? Math.max(0, this.deadline - Date.now()) : 0,
       turnMs: RULES.turnSeconds * 1000,
@@ -214,9 +258,10 @@ class Room {
   }
 
   sync() {
-    if (this.players.some((p) => p.ws)) this.emptySince = 0;
+    const all = [...this.players, ...this.watchers];
+    if (all.some((p) => p.ws)) this.emptySince = 0;
     else if (!this.emptySince) this.emptySince = Date.now();
-    for (const p of this.players) if (p.ws) send(p.ws, this.view(p));
+    for (const p of all) if (p.ws) send(p.ws, this.view(p));
   }
 }
 
@@ -282,7 +327,8 @@ function handle(ws, m) {
   const room = ws.room;
   if (!room) return 'no_room';
   const seat = room.players.findIndex((p) => p.ws === ws);
-  const isHost = room.host() === room.players[seat];
+  const host = room.host();
+  const isHost = !!host && host.ws === ws;
   switch (m.t) {
     case 'leave': room.leave(ws); send(ws, { t: 'left' }); return null;
     case 'start': return isHost ? room.start() : 'host_only';
@@ -290,6 +336,7 @@ function handle(ws, m) {
     case 'removebot': return isHost ? room.removeBot() : 'host_only';
     case 'play': return Array.isArray(m.cards) ? room.act(seat, m.cards) : 'invalid';
     case 'pass': return room.act(seat, null);
+    case 'chat': return room.say(ws, m.text);
     default: return null;
   }
 }
