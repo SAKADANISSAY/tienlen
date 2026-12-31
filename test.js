@@ -113,4 +113,27 @@ for (let i = 0; i < 20000; i++) {
   assert.equal(k.deltas[0], (k.dice.filter((d) => d === 2).length || -1) * 100);
 }
 assert(paid / bet < -0.03 && paid / bet > -0.13);
-console.log('OK: Kate, Pok Kdeng and Klah Klok');
+const { Siku } = require('./siku');
+const { rank } = require('./game');
+let empty = 0;
+for (let i = 0; i < 12000; i++) {
+  const n = 2 + (i % 5), s = new Siku(n, rnd, { starter: i % 3 ? null : 0 });
+  let steps = 0;
+  while (!s.over) {
+    assert(++steps < 300);
+    const all = [...s.deck, ...s.hands.flat(), ...s.pairs.flat(2), ...s.pile.map((p) => p.c), ...(s.open === null ? [] : [s.open])];
+    assert.equal(new Set(all).size, 52); assert.equal(all.length, 52);
+    assert.equal(s.view(-1).hand.length, 0);
+    if (s.turn === null || i % 7 === 0) { s.auto(); continue; }
+    if (s.step === 'match') {
+      const wrong = s.hands[s.turn].find((x) => rank(x) !== rank(s.open));
+      if (wrong !== undefined) assert.equal(s.move(s.turn, { t: 'card', card: wrong }), 'no_match');
+    }
+    assert.equal(s.move((s.turn + 1) % n, { t: 'card', card: 0 }), 'not_your_turn');
+    assert.equal(s.move(s.turn, s.bot(s.turn)), null);
+  }
+  zero(s.deltas);
+  assert(s.pairs.flat().every(([a, b]) => rank(a) === rank(b)));
+  if (s.finished.length) assert.equal(s.count(s.finished[0]), 0); else { empty++; assert.equal(s.deck.length, 0); }
+}
+console.log('OK: Kate, Siku, Pok Kdeng and Klah Klok (Siku hands without a winner: ' + empty + ' of 12000)');

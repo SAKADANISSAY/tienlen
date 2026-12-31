@@ -6,6 +6,7 @@ const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 const { Game, RULES } = require('./game');
 const { Kate } = require('./kate');
+const { Siku } = require('./siku');
 const { Pok } = require('./pok');
 const { Klok } = require('./klok');
 
@@ -13,6 +14,7 @@ const { Klok } = require('./klok');
 const GAMES = {
   tienlen: { Play: Game, max: 4 },
   kate: { Play: Kate, max: 6 },
+  siku: { Play: Siku, max: 6 },
   pok: { Play: Pok, max: 8, auto: true, pause: 8 },
   klok: { Play: Klok, max: 8, auto: true, pause: 9 },
 };
@@ -423,8 +425,9 @@ class Room {
     const g = this.game;
     if (g.over) {
       if (g.finished) {
-        const w = this.players[g.finished[0]];
-        w.wins++;
+        // An empty list means nobody won (Siku, when the deck runs out): the same person deals again.
+        const w = this.players[g.finished.length ? g.finished[0] : g.dealer];
+        if (g.finished.length) w.wins++;
         this.lastWinner = w.id;
       }
       if (g.deltas) {

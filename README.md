@@ -1,6 +1,6 @@
 # ទៀនឡេន: Khmer party games for Telegram
 
-Four games in one room, opened inside Telegram: ទៀនឡេន (4 players), កាតេ (6), ប៉ក់ក្តាំង (8) and ខ្លាឃ្លោក (8).
+Five games in one room, opened inside Telegram: ទៀនឡេន (4 players), កាតេ (6), ស៊ីគូ (6), ប៉ក់ក្តាំង (8) and ខ្លាឃ្លោក (8).
 
 ## Try it on your PC first
 
@@ -92,6 +92,11 @@ by themselves until the host taps **ឈប់**. After 3 rounds without anyone p
 throw a card face down. No round won in the first four means you are out. Round 5: the leader's card is open, the others
 play face down, then all are shown. The winner's last card leads round 6, and whoever wins it wins the game.
 Losers pay 20, knocked-out players pay 40.
+
+**ស៊ីគូ** (`siku.js`): the dealer (last winner) gets 6 cards, the others 5. Pairs go down first. A card is flipped from the
+deck, and the first person around the table with the same number must eat it, then throws one card. Cards nobody eats stay
+on the table for everyone to see, but only the newest open card can be eaten. First empty hand wins 20 from each player.
+If the deck runs out, nobody wins and the same person deals again.
 
 **ប៉ក់ក្តាំង** (`pok.js`): 2 cards, optional third. 8 or 9 with two cards is a pok.
 Strength: pok 9, pok 8, three of a kind (x5), straight flush (x5), straight (x3), three of J Q K (x3), then points.
