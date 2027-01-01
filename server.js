@@ -526,7 +526,8 @@ class Room {
       players: this.players.map((x, i) => ({
         key: x.key, name: x.name, photo: x.photo, stats: x.stats, bot: x.bot, online: x.bot || !!x.ws, away: x.away && !x.bot,
         wins: x.wins, host: x === host, points: x.points, delta: x.delta,
-        count: g ? g.count(i) : 0,
+        // In Tien Len nobody is told how many cards the others have left.
+        count: !g ? 0 : this.kind === 'tienlen' && i !== me ? null : g.count(i),
         waiting: g ? g.waiting(i) : false,
         passed: g && g.passed ? g.passed.has(i) : false,
         place: g && g.finished ? g.finished.indexOf(i) + 1 : 0,

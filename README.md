@@ -121,6 +121,7 @@ The drawings are `public/klok-*.svg`, made for this game. You can replace them w
 - Play continues to decide 1st to 4th place.
 - First game: the lowest card starts and must be played. After that the winner starts.
 - 30 seconds per turn. When time runs out you pass, or your lowest card is played if you lead.
+- The number of cards other players have left is hidden.
 - No instant wins, penalties or money.
 
 Change the main options in `RULES` at the top of `game.js`, then run `npm test`.

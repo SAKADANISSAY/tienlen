@@ -881,7 +881,7 @@ function renderCards() {
       const out = S.out.includes(k);
       if (out) d.classList.add('off');
       s.textContent = out ? 'ធ្លាក់' : S.wins[k] ? (S.wins[k] < 3 ? '🏅'.repeat(S.wins[k]) : '🏅×' + km(S.wins[k])) : p.online ? '–' : 'ដាច់';
-    } else s.textContent = p.place ? 'ទី ' + km(p.place) : !p.online ? 'ដាច់' : p.passed ? 'រំលង · ' + km(p.count) : 'បៀ ' + km(p.count);
+    } else s.textContent = p.place ? 'ទី ' + km(p.place) : !p.online ? 'ដាច់' : p.passed ? 'រំលង' : '\u00a0'; // cards left stay secret
     t.append(b, s); d.append(avatar(p, 'seat'), t); seats.push(d);
   }
   $('seats').replaceChildren(...seats);
