@@ -116,6 +116,8 @@ The drawings are `public/klok-*.svg`, made for this game. You can replace them w
 - 3 is lowest and 2 is highest. Suits: spade < club < diamond < heart.
 - Singles, pairs, triples, four of a kind, straights of 3+, and 3+ consecutive pairs. Any suits.
 - 2s cannot be in a straight.
+- A one-suit straight (សុទ្ធ, "ប៉ូលិស") can only be beaten by a higher one-suit straight of the same length, in any suit.
+  Mixed straights are still allowed.
 - Only four of a kind chops a single 2. Nothing chops a pair of 2s except a higher pair.
 - If you pass, you are out until the round ends.
 - Play continues to decide 1st to 4th place.

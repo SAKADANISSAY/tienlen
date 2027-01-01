@@ -8,6 +8,7 @@ const RULES = {
   quadBeatsSingleTwo: true,      // four of a kind chops one 2
   consecutivePairsAllowed: true, // 4-4-5-5-6-6 may be played as a normal combination
   pairsRunBeatsSingleTwo: false, // ...and does it chop one 2?
+  pureStraightNeedsPure: true,   // a one-suit straight ("police") is only beaten by a higher one-suit straight, of any suit
   winnerStartsNext: true,        // false: the lowest card always starts
   turnSeconds: 30,
 };
@@ -27,7 +28,7 @@ function classify(cards) {
   }
   if (r[n - 1] === TWO) return null; // 2s are never part of a run
   if (n >= 3 && r.every((x, i) => i === 0 || x === r[i - 1] + 1)) {
-    return { type: 'straight', len: n, high };
+    return { type: 'straight', len: n, high, pure: c.every((x) => x % 4 === c[0] % 4) };
   }
   if (RULES.consecutivePairsAllowed && n >= 6 && n % 2 === 0 &&
       r.every((x, i) => x === r[0] + Math.floor(i / 2))) {
@@ -36,9 +37,15 @@ function classify(cards) {
   return null;
 }
 
+const needsPure = (play, last) => RULES.pureStraightNeedsPure && last.type === 'straight' && last.pure &&
+  play.type === 'straight' && !play.pure;
+
 function beats(play, last) {
   if (!last) return true;
-  if (play.type === last.type && play.len === last.len) return play.high > last.high;
+  if (play.type === last.type && play.len === last.len) {
+    if (needsPure(play, last)) return false;
+    return play.high > last.high;
+  }
   if (last.type === 'single' && rank(last.high) === TWO) {
     if (play.type === 'quad') return RULES.quadBeatsSingleTwo;
     if (play.type === 'pairs') return RULES.pairsRunBeatsSingleTwo;
@@ -109,7 +116,7 @@ class Game {
     const combo = classify(cards);
     if (!combo) return 'invalid';
     if (this.mustInclude !== null && !cards.includes(this.mustInclude)) return 'must_lowest';
-    if (!beats(combo, this.last)) return 'too_low';
+    if (!beats(combo, this.last)) return needsPure(combo, this.last || {}) ? 'need_pure' : 'too_low';
 
     this.mustInclude = null;
     this.hands[seat] = hand.filter((c) => !cards.includes(c));
@@ -169,6 +176,14 @@ class Game {
       for (let e = r; e < TWO && by[e].length; e++) {
         if (run.length >= 2) for (const top of by[e]) out.push([...run, top]);
         run.push(by[e][0]);
+      }
+      // One-suit straights
+      for (const first of g) {
+        const same = [first];
+        for (let c = first + 4; rank(c) < TWO && this.hands[seat].includes(c); c += 4) {
+          same.push(c);
+          if (same.length >= 3) out.push([...same]);
+        }
       }
       const pairs = [];
       for (let e = r; e < TWO && by[e].length >= 2; e++) {

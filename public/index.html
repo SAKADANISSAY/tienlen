@@ -330,7 +330,7 @@ const ERR = {
   auth: 'សូមបើកហ្គេមនេះក្នុង Telegram', no_room: 'រកមិនឃើញបន្ទប់', closed: 'បន្ទប់នេះបានបិទហើយ', full: 'បន្ទប់ពេញហើយ',
   in_progress: 'ហ្គេមកំពុងលេង សូមរង់ចាំ', need_players: 'ត្រូវការអ្នកលេងយ៉ាងតិច ២ នាក់',
   host_only: 'សម្រាប់តែម្ចាស់បន្ទប់', no_points: 'ពិន្ទុមិនគ្រប់គ្រាន់', not_your_turn: 'មិនទាន់ដល់វេនអ្នកទេ', invalid: 'បៀមិនត្រឹមត្រូវ',
-  slow: 'យឺតៗបន្តិច', no_match: 'ចុចបៀដែលមានលេខដូចគ្នា', too_low: 'បៀនេះស៊ីមិនបានទេ', must_lead: 'អ្នកត្រូវចុះបៀមុន',
+  slow: 'យឺតៗបន្តិច', no_match: 'ចុចបៀដែលមានលេខដូចគ្នា', need_pure: 'ត្រូវប៉ូលិស (តម្រៀបសុទ្ធ) ធំជាង ទើបស៊ីបាន', too_low: 'បៀនេះស៊ីមិនបានទេ', must_lead: 'អ្នកត្រូវចុះបៀមុន',
 };
 let ws, S = null, ready = false, stop = false, sel = new Set(), bot = '', ends = 0, retry = 0, busy = false;
 const isAuto = (s) => s.kind === 'pok' || s.kind === 'klok'; // rounds follow each other
@@ -863,6 +863,9 @@ function renderPlay() {
   if (S.kind === 'pok') renderPok(); else if (S.kind === 'klok') renderKlok(); else renderCards();
 }
 
+// A straight of three or more cards in one suit
+const police = (t) => t.length >= 3 && t.every((c, i) => !i || c === t[i - 1] + 4);
+
 function renderCards() {
   const n = S.players.length, watch = S.me < 0, mine = S.turn === S.me, my = S.players[S.me] || {}, kate = S.kind === 'kate', siku = S.kind === 'siku', thai = S.kind === 'sikuthai';
   $('seats').className = watch ? 'watch' + (n > 4 ? ' many' : '') : '';
@@ -894,6 +897,7 @@ function renderCards() {
     for (const c of $('pile').children) c.style.marginLeft = -lap + 'px';
     $('status').textContent = my.place ? 'អ្នកបានទី ' + km(my.place) + ' 🎉'
       : mine ? (S.free ? 'វេនអ្នក ចុះបៀមុន' : 'វេនអ្នក') : S.turn === null ? '' : 'វេន ' + S.players[S.turn].name;
+    if (police(S.table) && !S.free) $('status').textContent = '🚓 ប៉ូលិស · ' + $('status').textContent;
   }
   $('status').className = mine ? 'mine' : '';
   if (watch) $('status').textContent += (S.turn === null ? '' : ' · ') + (S.allowed ? '✓ លេងហ្គេមបន្ទាប់' : 'ជួរទី ' + km(S.queue));

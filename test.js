@@ -18,6 +18,20 @@ assert.equal(k('4S 4C 5D 5H'), null);
 assert(beats(k('8H'), k('8S')));
 assert(!beats(k('8S 8C'), k('7H')));
 assert(!beats(k('3S 4C 5D 6D'), k('3C 4D 5S')));
+assert(k('3S 4S 5S 6S').pure && !k('3S 4S 5S 6C').pure);
+assert(beats(k('4C 5C 6C 7C'), k('3S 4S 5S 6S')));   // police beats police, any suit
+assert(!beats(k('4C 5D 6C 7C'), k('3S 4S 5S 6S')));  // mixed never beats police
+assert(!beats(k('3S 4S 5S 6S'), k('4C 5C 6C 7C')));
+assert(!beats(k('5C 6C 7C'), k('3S 4S 5S 6S')));
+assert(beats(k('4C 5C 6C 7C'), k('3S 4S 5S 6D')));   // police beats mixed
+assert(beats(k('4C 5D 6C 7C'), k('3S 4S 5S 6D')));
+{
+  const q = new Game(2, crypto.randomInt, 0);
+  q.hands = [c('3S 4S 5S KS'), c('4C 5D 6C 8C 9C 10C 2H')];
+  assert.equal(q.play(0, c('3S 4S 5S')), null);
+  assert.equal(q.play(1, c('4C 5D 6C')), 'need_pure');
+  assert.deepEqual(q.botMove(1), c('8C 9C 10C'));
+}
 assert(beats(k('3S 3C 3D 3H'), k('2H')));
 assert(!beats(k('3S 3C 3D 3H'), k('2S 2H')));
 assert(!beats(k('3S 3C 3D 3H'), k('AH')));
